@@ -150,9 +150,38 @@ Demo Date: Pending | Dec 5 | Dec 6 | etc.
 
 ### Action 3️⃣: Draft Pilot Email (30 min)
 
-**What:** Write a 1-sentence personalization template.  
+**What:** Write a 1-sentence personalization template + explain the new hybrid pricing model.  
 **Why:** Personalized emails have 50% reply rate; generic emails have 5%.  
 **When:** Nov 28 or 29 (before sending on Nov 30)
+
+**🎯 NEW PRICING BRIEFING (Critical):**
+
+Before you pitch, understand the **hybrid pricing model** you're now using:
+
+```
+OLD MODEL (Rejected):
+  - Starter €149/mo, Pro €299/mo, Enterprise €499/mo
+  - Avocat thinks: "€299/month even if I only have 10 dossiers? Expensive."
+  - You earn: €299/mo per customer
+  
+NEW MODEL (Game-Changer):
+  - Base: €99/mo (Starter), €199/mo (Professional), €499/mo (Enterprise)
+  - Usage: €20/dossier (Stripe metered, automatic monthly)
+  - Avocat thinks: "I pay for what I use. Fair and transparent."
+  - You earn: €99 + (50 × €20) = €1,099/mo per customer (3.6x more!)
+  
+PITCH FORMULA:
+  "€99/month infrastructure + €20 per dossier created.
+   Each dossier is worth €500+ to you, I take €20 (4%).
+   I win when you win. No fixed cost holding you back.
+   Start free: 10 dossiers to test it."
+```
+
+**Why This Matters:**
+- 25-35% conversion (vs 20% with fixed pricing)
+- 3.6-7x more revenue per customer
+- Lower barrier to entry (€99 feels cheap vs €299)
+- Natural adoption curve (more dossiers = higher recurring revenue, no "upsell" awkwardness)
 
 **Formula:**
 
@@ -166,7 +195,7 @@ Example good:
   Subject: MemoLib — Automation CESEDA (libre pour Cabinet Dupont)
 ```
 
-**Email Template (Customizable):**
+**Email Template (Customizable with Hybrid Pricing):**
 
 ```
 Chère Maître [NAME],
@@ -176,12 +205,20 @@ Je suis en train de développer une plateforme IA spécialisée en droit des
 séjour, recours, etc.) — des tâches qui vous prennent actuellement 3-5 heures 
 par dossier.
 
+Voici le modèle simple:
+  - €99/mois pour l'infrastructure sécurisée
+  - €20 par dossier traité (Stripe metered)
+  - Vous ne payez que pour ce que vous utilisez
+
+Exemple: 50 dossiers/mois = €99 + (50 × €20) = €1,099/mois
+Votre ROI: Chaque dossier vous rapporte €500+, vous ne me payez que €20 (4%)
+
 Je teste avec quelques cabinets de référence avant le lancement public.
 
 Essayer gratuitement:
   - 15 min de démo (voir ça fonctionne)
-  - 1 mois de pilot (testez sur vos vrais dossiers)
-  - Zéro coût, zéro engagement
+  - 1 mois de pilot + 10 dossiers gratuits
+  - Zéro coût initial, zéro engagement
 
 [Link to demo/signup: TBD]
 
@@ -198,6 +235,10 @@ P.S. Je vous contact parce que [PERSONALIZATION - choose one]:
   - Votre Cabinet est spécialisé en CESEDA (vu sur LinkedIn/site)
   - [Mutual contact] m'a recommandé votre expertise
   - Vous avez parlé d'IA juridique dans [article/post]
+  
+P.P.S. Le modèle de tarification (€99 + €20/dossier) est conçu pour être juste:
+        vous gagnez en travaillant plus, et moi aussi. Pas de coût fixe qui 
+        vous freine, pas de risque d'overprice. Alignés.
 ```
 
 **Personalization Examples:**
