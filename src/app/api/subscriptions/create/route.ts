@@ -27,6 +27,14 @@ type SubscriptionPeriods = {
 export async function POST(req: NextRequest) {
   const prisma = await getSecurePrisma();
     try {
+        // Check if Stripe is configured
+        if (!stripe) {
+            return NextResponse.json(
+                { error: 'Subscriptions are not available. Stripe is not configured.' },
+                { status: 503 }
+            );
+        }
+
         const session = await getServerSessionCompat();
         if (!session?.user?.email) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

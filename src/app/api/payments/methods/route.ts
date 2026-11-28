@@ -6,6 +6,11 @@ import { getSecurePrisma } from '@/lib/prisma';;
 export async function GET(req: NextRequest) {
   const prisma = await getSecurePrisma();
     try {
+        // Check if Stripe is configured
+        if (!stripe) {
+            return NextResponse.json({ paymentMethods: [] });
+        }
+
         const session = await getServerSessionCompat();
         if (!session?.user?.email) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -47,6 +52,14 @@ export async function GET(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const prisma = await getSecurePrisma();
     try {
+        // Check if Stripe is configured
+        if (!stripe) {
+            return NextResponse.json(
+                { error: 'Payment methods management is not available. Stripe is not configured.' },
+                { status: 503 }
+            );
+        }
+
         const session = await getServerSessionCompat();
         if (!session?.user?.email) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

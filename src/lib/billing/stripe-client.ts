@@ -5,14 +5,17 @@
 
 import Stripe from 'stripe';
 
-if (!process.env.STRIPE_SECRET_KEY) {
+const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
+
+if (!stripeKey) {
   console.warn('? STRIPE_SECRET_KEY non definie - Paiements desactives');
 }
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY?.trim() || process.env.STRIPE_SECRET_KEY!, {
+// Initialize Stripe only if key is available, otherwise create a lazy proxy
+export const stripe = stripeKey ? new Stripe(stripeKey, {
   apiVersion: '2026-02-25.clover',
   typescript: true,
-});
+}) : null as any;
 
 /**
  * Creer un client Stripe
@@ -23,6 +26,9 @@ export async function createStripeCustomer(params: {
   tenantId: string;
   metadata?: Record<string, string>;
 }) {
+  if (!stripe) {
+    throw new Error('Stripe is not configured');
+  }
   return await stripe.customers.create({
     email: params.email,
     name: params.name,
@@ -42,6 +48,9 @@ export async function createStripeSubscription(params: {
   trialDays?: number;
   metadata?: Record<string, string>;
 }) {
+  if (!stripe) {
+    throw new Error('Stripe is not configured');
+  }
   return await stripe.subscriptions.create({
     customer: params.customerId,
     items: [{ price: params.priceId }],
@@ -65,6 +74,9 @@ export async function createCheckoutSession(params: {
   cancelUrl: string;
   trialDays?: number;
 }) {
+  if (!stripe) {
+    throw new Error('Stripe is not configured');
+  }
   return await stripe.checkout.sessions.create({
     mode: 'subscription',
     customer: params.customerId,
@@ -95,6 +107,9 @@ export async function createCustomerPortalSession(params: {
   customerId: string;
   returnUrl: string;
 }) {
+  if (!stripe) {
+    throw new Error('Stripe is not configured');
+  }
   return await stripe.billingPortal.sessions.create({
     customer: params.customerId,
     return_url: params.returnUrl,
@@ -105,6 +120,9 @@ export async function createCustomerPortalSession(params: {
  * Annuler un abonnement
  */
 export async function cancelStripeSubscription(subscriptionId: string) {
+  if (!stripe) {
+    throw new Error('Stripe is not configured');
+  }
   return await stripe.subscriptions.cancel(subscriptionId);
 }
 
@@ -116,6 +134,9 @@ export async function updateStripeSubscription(params: {
   newPriceId: string;
   proration?: boolean;
 }) {
+  if (!stripe) {
+    throw new Error('Stripe is not configured');
+  }
   const subscription = await stripe.subscriptions.retrieve(params.subscriptionId);
 
   return await stripe.subscriptions.update(params.subscriptionId, {
@@ -133,6 +154,9 @@ export async function updateStripeSubscription(params: {
  * Recuperer les factures d'un client
  */
 export async function getCustomerInvoices(customerId: string, limit = 10) {
+  if (!stripe) {
+    throw new Error('Stripe is not configured');
+  }
   return await stripe.invoices.list({
     customer: customerId,
     limit,
@@ -149,6 +173,9 @@ export async function createStripePrice(params: {
   interval: 'month' | 'year';
   nickname?: string;
 }) {
+  if (!stripe) {
+    throw new Error('Stripe is not configured');
+  }
   return await stripe.prices.create({
     product: params.productId,
     unit_amount: params.amount,
@@ -168,6 +195,9 @@ export async function createStripeProduct(params: {
   description?: string;
   metadata?: Record<string, string>;
 }) {
+  if (!stripe) {
+    throw new Error('Stripe is not configured');
+  }
   return await stripe.products.create({
     name: params.name,
     description: params.description,

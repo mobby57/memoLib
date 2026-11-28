@@ -18,6 +18,14 @@ const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
 
 export async function POST(request: NextRequest) {
   try {
+    // Check if Stripe is configured
+    if (!stripe) {
+      logger.error('Stripe not configured', undefined, {
+        route: '/api/webhooks/stripe',
+      });
+      return NextResponse.json({ error: 'Service unavailable' }, { status: 503 });
+    }
+
     if (!webhookSecret) {
       logger.error('STRIPE_WEBHOOK_SECRET non configure', undefined, {
         route: '/api/webhooks/stripe',

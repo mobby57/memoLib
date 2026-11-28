@@ -53,6 +53,15 @@ const DEMO_FEATURES = [
     color: 'green',
     duration: '2 min',
   },
+  {
+    id: 4,
+    title: 'Extraction fictive',
+    description: 'Examinez des champs préremplis et les informations à vérifier, sans IA ni envoi',
+    icon: FileText,
+    href: '/demo/extraction',
+    color: 'indigo',
+    duration: '2 min',
+  },
 ];
 
 const DEMO_PREVIEW = {

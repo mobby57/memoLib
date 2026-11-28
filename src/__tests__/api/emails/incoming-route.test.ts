@@ -21,9 +21,9 @@ const mockPrisma = {
   draft: { findFirst: vi.fn(), create: vi.fn() },
 };
 
-vi.mock('@/lib/security/webhook-verification', () => {
-  const actual = jest.requireActual('@/lib/security/webhook-verification') as typeof import('@/lib/security/webhook-verification');
-  const { NextResponse: ActualNextResponse } = jest.requireActual('next/server') as typeof import('next/server');
+vi.mock('@/lib/security/webhook-verification', async () => {
+  const actual = await vi.importActual('@/lib/security/webhook-verification') as typeof import('@/lib/security/webhook-verification');
+  const { NextResponse: ActualNextResponse } = await vi.importActual('next/server') as typeof import('next/server');
   return {
     ...actual,
     verifyWebhookRequest: vi.fn((req: NextRequest, body: string, secret: string) => {

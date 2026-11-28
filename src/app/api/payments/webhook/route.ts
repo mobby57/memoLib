@@ -24,6 +24,15 @@ function isStripeEventUniqueViolation(error: any): boolean {
 
 export async function POST(request: NextRequest) {
   const prisma = getSystemPrisma();
+    
+    // Check if Stripe is configured
+    if (!stripe) {
+        return NextResponse.json(
+            { error: 'Stripe not configured' },
+            { status: 503 }
+        );
+    }
+
     const parsed = await parseStripeWebhookRequest(request, stripe, STRIPE_WEBHOOK_SECRET);
     if (!parsed.ok) {
         return parsed.response;

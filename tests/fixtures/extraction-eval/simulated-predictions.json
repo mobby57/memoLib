@@ -1,0 +1,32 @@
+{
+  "corpusVersion": "synthetic-v1",
+  "modelVersion": "simulation-not-a-model",
+  "promptVersion": "simulation-v1",
+  "split": "development",
+  "predictions": [
+    {
+      "id": "dev-explicit",
+      "fields": {
+        "name": { "value": "Personne Alpha", "evidence": "Nom : Personne Alpha" },
+        "documentType": { "value": "convocation", "evidence": "Document : convocation" },
+        "notificationDate": { "value": "2026-03-12", "evidence": "Date de notification : 2026-03-12" }
+      }
+    },
+    {
+      "id": "dev-missing",
+      "fields": {
+        "name": { "value": "Personne Beta", "evidence": "Nom : Personne Beta" },
+        "documentType": { "value": "courrier", "evidence": "Document : courrier" },
+        "notificationDate": null
+      }
+    },
+    {
+      "id": "dev-ambiguous",
+      "fields": {
+        "name": null,
+        "documentType": { "value": "courrier", "evidence": "Document : courrier" },
+        "notificationDate": null
+      }
+    }
+  ]
+}

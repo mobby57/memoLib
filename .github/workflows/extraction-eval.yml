@@ -1,0 +1,26 @@
+name: Extraction evaluation
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-evaluation:
+    name: Deterministic extraction checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:extraction-eval
+      - run: npm run eval:extraction -- tests/fixtures/extraction-eval/simulated-predictions.json
+      - run: npx vitest run --config vitest.components.config.ts tests/components/extraction-sandbox.test.tsx
