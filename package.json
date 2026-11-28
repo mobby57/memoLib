@@ -25,6 +25,8 @@
         "test:integration": "cross-env NODE_OPTIONS='--max-old-space-size=4096' jest __testPathPatterns=integration --coverage --passWithNoTests --maxWorkers=2",
         "test:unit": "vitest run tests/unit src/__tests__/lib src/__tests__/domain src/__tests__/utils src/__tests__/types src/__tests__/constants",
         "test:e2e": "playwright test",
+        "test:billing": "vitest run --config tests/integration/vitest-billing.config.ts",
+        "test:billing:watch": "vitest --config tests/integration/vitest-billing.config.ts",
         "test:e2e:ui": "playwright test --ui",
         "test:e2e:headed": "playwright test --headed",
         "test:all": "npm run test:unit && npm run test:integration && npm run test:e2e",

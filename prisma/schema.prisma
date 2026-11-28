@@ -282,6 +282,7 @@ model Dossier {
   outcome            String?
   outcomeDate        DateTime?
   outcomeNotes       String?
+  clientCompletedAt  DateTime?       // Le client a soumis son formulaire d'intake
   billedAt           DateTime?       // Facturation à l'usage — idempotence guard
   CalendarEvent      CalendarEvent[]
   Document           Document[]
