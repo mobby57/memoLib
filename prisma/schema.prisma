@@ -67,8 +67,8 @@ model AuditLog {
   timestamp     DateTime    @default(now())
   timestampHash String?
   previousLogId String?
-  hash          String?     // SHA-256 hash chain (intégrité RGPD)
-  previousHash  String?     // Hash de l'entrée précédente
+  hash          String?     // SHA-256 hash chain (intÃ©gritÃ© RGPD)
+  previousHash  String?     // Hash de l'entrÃ©e prÃ©cÃ©dente
   createdAt     DateTime    @default(now())
   Tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -282,6 +282,7 @@ model Dossier {
   outcome            String?
   outcomeDate        DateTime?
   outcomeNotes       String?
+  billedAt           DateTime?       // Facturation à l'usage — idempotence guard
   CalendarEvent      CalendarEvent[]
   Document           Document[]
   Client             Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
@@ -294,7 +295,7 @@ model Dossier {
   Proof              Proof[]
   TimeEntry          TimeEntry[]
   
-  // ✅ P2-1: Relations for Invitations and AccessGrants
+  // âœ… P2-1: Relations for Invitations and AccessGrants
   invitations         Invitation[]
   accessGrants        AccessGrant[]
   ReasoningWorkspaces WorkspaceReasoning[]
@@ -323,8 +324,8 @@ model TimeEntry {
   date        DateTime  @default(now())
   startTime   DateTime?
   endTime     DateTime?
-  duration    Int       // Durée en minutes
-  tarifHoraire Float?  // €/h applicable
+  duration    Int       // DurÃ©e en minutes
+  tarifHoraire Float?  // â‚¬/h applicable
   montant     Float?   // duration/60 * tarifHoraire
   isBillable  Boolean  @default(true)
   isBilled    Boolean  @default(false)
@@ -402,7 +403,7 @@ model EmailAccount {
   imapHost     String?
   imapPort     Int?
   imapUser     String?
-  imapPassword String?   // Chiffré AES-256
+  imapPassword String?   // ChiffrÃ© AES-256
   isActive     Boolean   @default(true)
   lastSync     DateTime?
   createdAt    DateTime  @default(now())
@@ -1027,7 +1028,7 @@ model User {
   Client           Client?         @relation(fields: [clientId], references: [id], onDelete: Cascade)
   Tenant           Tenant?         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
-  // ✅ P1-5: Relations for Invitations
+  // âœ… P1-5: Relations for Invitations
   invitationsCreated Invitation[] @relation("InvitationsCreated")
   clientAccess       AccessGrant[] @relation("ClientAccess")
   memberships        TenantMembership[]
@@ -1083,7 +1084,7 @@ model WorkflowExecution {
   @@index([workflowId])
 }
 
-// ========== MODULE COMPTABILITÉ ==========
+// ========== MODULE COMPTABILITÃ‰ ==========
 
 model CompteComptable {
   id          String          @id @default(cuid())
@@ -1264,7 +1265,7 @@ enum TypeMouvementCARPA {
   HONORAIRES
 }
 
-// ========== FIN MODULE COMPTABILITÉ ==========
+// ========== FIN MODULE COMPTABILITÃ‰ ==========
 
 enum ArchiveStatus {
   ACTIVE
@@ -1412,7 +1413,7 @@ model Case {
   title             String
   clientId          String
 
-  // --- SPÉCIFIQUE CESEDA ---
+  // --- SPÃ‰CIFIQUE CESEDA ---
   categorieCESEDA   String    // "SEJOUR", "ELOIGNEMENT", "ASILE", "NATIONALITE"
   typeProcedure     String    // "OQTF_48H", "REFUS_TITRE_2MOIS", etc.
   juridiction       String?   // Tribunal Administratif, CNDA, JLD...

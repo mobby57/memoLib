@@ -1,0 +1,67 @@
+AUDIT MEMOLIB — 28/11/2026
+Périmètre : examen partiel du dépôt local et des règles GitHub accessibles.
+Conclusion : mise en production non démontrée ; les quatre contrôles proposés
+ne permettent pas d'attester la sécurité, l'accessibilité ou la conformité RGPD.
+
+CONSTATS PRIORITAIRES
+
+1. src/app/[locale]/demo/page.tsx référence FileText sans l'importer.
+   Une erreur TypeScript et une erreur d'exécution de la page sont possibles.
+   next.config.js active ignoreBuildErrors : un build réussi ne démontrerait
+   pas à lui seul l'absence d'erreurs de types.
+
+2. src/app/[locale]/error.tsx affiche error.message et error.stack sans
+   condition sur l'environnement. Les erreurs côté navigateur peuvent donc
+   être exposées aux utilisateurs. Vérifier également les logs sensibles.
+
+3. La réponse GitHub à la protection classique de main est « Branch not
+   protected ». La consultation des règles applicables n'a retourné aucun
+   élément visible. Revoir les protections et les contrôles requis ; les
+   restrictions organisationnelles éventuelles restent à confirmer.
+
+4. .github/workflows/ci-cd.yml masque le code de sortie de test:ci puis
+   vérifie un fichier de couverture au lieu du résultat réel de la commande.
+   Le contrôle déterministe d'extraction est distinct. Aucun test Playwright
+   n'est exécuté dans le job Build & Test examiné.
+
+5. src/lib/rate-limit.ts autorise les requêtes en l'absence de Redis pour les
+   catégories autres que l'IA, y compris en production. La présence du module
+   ne démontre ni sa configuration effective ni son utilisation sur chaque
+   endpoint sensible.
+
+6. src/proxy.ts retourne les requêtes API avant la protection des pages ;
+   chaque route doit donc assurer sa propre authentification et autorisation,
+   sauf celles volontairement publiques. L'audit des 308 routes n'a pas été
+   effectué. La présence des helpers RLS dans src/lib/prisma.ts ne prouve pas
+   leur application systématique.
+
+7. CSP et HSTS sont définis dans src/proxy.ts et vercel.json ; les règles CSP
+   diffèrent, notamment sur unsafe-inline et unsafe-eval. Les branches API et
+   certains retours anticipés du proxy ne passent pas par applySecurityHeaders.
+   Les en-têtes réellement reçus selon le déploiement restent à mesurer.
+
+VÉRIFICATIONS LIMITÉES
+
+- 308 fichiers route.ts recensés sous src/app/api.
+- public/sitemap.xml et public/robots.txt existent.
+- Des répertoires légaux sont présents dans src/app/[locale]/legal ; leur
+  contenu et leur conformité n'ont pas été validés.
+- src/app/[locale]/not-found.tsx contient une page 404 et un lien de retour.
+- tailwind.config.ts définit les chemins de contenu ; aucun bundle n'a été
+  mesuré.
+- Git était propre au début de cet audit.
+- npx tsc --noEmit : refusé par AuthorizationManager dans le sandbox.
+- Recherche complète des balises d'image : refusée par l'autorisation de l'outil.
+  Aucun total d'images sans alt ne peut être donné.
+- Aucun test, build, mesure de performance, parcours navigateur, contrôle de
+  configuration réelle HTTPS, de base de données ou de chiffrement client.
+  Aucune variable d'environnement secrète n'a été lue.
+
+SUITE RECOMMANDÉE
+
+Corriger l'import FileText et l'affichage des erreurs, vérifier les protections
+de branche et rétablir un code de sortie CI fiable. Autoriser les accès
+nécessaires pour les recherches d'accessibilité et l'exécution des tests, puis
+réaliser les contrôles API, tenant, UI responsive, conformité et production
+sur des environnements autorisés. Ne pas exécuter prisma db push comme
+diagnostic de lecture seule.
