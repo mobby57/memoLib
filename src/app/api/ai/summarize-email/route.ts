@@ -63,11 +63,8 @@ export async function POST(req: NextRequest) {
   const confidentialCheck = await checkEmailConfidential(emailId);
 
   try {
-    if (confidentialCheck.isConfidential) {
-      // Mode confidentiel : essayer Ollama uniquement, sinon regex
-      hybridAI.setPreferredProvider('ollama');
-    }
-    const summary = await summarizeWithAI(subject, body, from, tenantId);
+    // Mode confidentiel : Ollama uniquement pour cette requête, sinon regex
+    const summary = await summarizeWithAI(subject, body, from, tenantId, confidentialCheck.isConfidential);
     return NextResponse.json({
       ...summary,
       confidence: { client: 0.85, urgence: 0.8, typeDossier: 0.8, deadline: 0.7 },
@@ -93,7 +90,8 @@ async function summarizeWithAI(
   subject: string,
   body: string,
   from: string,
-  tenantId: string
+  tenantId: string,
+  localOnly: boolean
 ): Promise<EmailSummary> {
   const prompt = `Tu es un assistant juridique. Analyse cet email et retourne UNIQUEMENT un JSON valide (pas de texte avant/après).
 
@@ -112,7 +110,7 @@ Retourne ce JSON:
   "resumeCourt": "résumé complet en 2 phrases max"
 }`;
 
-  const aiResult = await hybridAI.generateWithCostControl(prompt, tenantId);
+  const aiResult = await hybridAI.generateWithCostControl(prompt, tenantId, undefined, { localOnly });
   const jsonMatch = aiResult.response.match(/\{[\s\S]*\}/);
   if (!jsonMatch) throw new Error('No JSON in AI response');
 

@@ -11,6 +11,7 @@
  */
 
 import { logger } from '../logger';
+import { assertCloudAIAllowed, isCloudAIAllowed } from './egress-policy';
 
 // ============================================
 // CONFIGURATION
@@ -66,6 +67,7 @@ export class NeonAIGatewayClient {
    * Vérifie si le gateway est configuré
    */
   async isAvailable(): Promise<boolean> {
+    if (!isCloudAIAllowed()) return false;
     return !!(this.baseUrl && this.token);
   }
 
@@ -119,6 +121,7 @@ export class NeonAIGatewayClient {
   async generateEmbeddings(text: string, model?: string): Promise<number[]> {
     const embeddingModel = model || 'text-embedding-3-small';
 
+    assertCloudAIAllowed('neon-ai-gateway');
     const response = await fetch(`${this.baseUrl}/v1/embeddings`, {
       method: 'POST',
       headers: {
@@ -144,7 +147,7 @@ export class NeonAIGatewayClient {
    * Lister les modèles disponibles
    */
   async listModels(): Promise<string[]> {
-    if (!this.baseUrl || !this.token) return [];
+    if (!this.baseUrl || !this.token || !isCloudAIAllowed()) return [];
 
     try {
       const response = await fetch(`${this.baseUrl}/v1/models`, {
@@ -172,6 +175,7 @@ export class NeonAIGatewayClient {
       throw new Error('Neon AI Gateway non configuré. Ajoutez NEON_AI_GATEWAY_BASE_URL et NEON_AI_GATEWAY_TOKEN.');
     }
 
+    assertCloudAIAllowed('neon-ai-gateway');
     const response = await fetch(`${this.baseUrl}/v1/chat/completions`, {
       method: 'POST',
       headers: {

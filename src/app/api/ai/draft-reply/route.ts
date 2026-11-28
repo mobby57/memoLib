@@ -50,15 +50,14 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  let localOnly = false;
   try {
     // ðŸ”’ Mode confidentiel : si le dossier est confidentiel, forcer local/regex
     if (dossierId) {
       const confidentialCheck = await checkConfidentialMode(dossierId);
-      if (confidentialCheck.isConfidential) {
-        hybridAI.setPreferredProvider('ollama');
-      }
+      localOnly = confidentialCheck.isConfidential;
     }
-    const draft = await generateWithAI(subject || '', body, from || '', context, user.name || 'MaÃ®tre');
+    const draft = await generateWithAI(subject || '', body, from || '', context, user.name || 'MaÃ®tre', localOnly);
     return NextResponse.json(draft);
   } catch {
     const draft = generateFallback(subject || '', body, from || '', user.name || 'MaÃ®tre');
@@ -66,7 +65,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-async function generateWithAI(subject: string, body: string, from: string, context: string, lawyerName: string) {
+async function generateWithAI(subject: string, body: string, from: string, context: string, lawyerName: string, localOnly = false) {
   const prompt = `Tu es un avocat franÃ§ais. RÃ©dige un brouillon de rÃ©ponse professionnelle Ã  cet email.
 
 Email reÃ§u:
@@ -95,7 +94,7 @@ Retourne UNIQUEMENT un JSON:
   const session = await getServerSessionCompat();
   const tenantId = (session?.user as any)?.tenantId || 'demo';
 
-  const aiResult = await hybridAI.generateWithCostControl(prompt, tenantId);
+  const aiResult = await hybridAI.generateWithCostControl(prompt, tenantId, undefined, { localOnly });
   const jsonMatch = aiResult.response.match(/\{[\s\S]*\}/);
   if (!jsonMatch) throw new Error('No JSON in AI response');
   return JSON.parse(jsonMatch[0]);
