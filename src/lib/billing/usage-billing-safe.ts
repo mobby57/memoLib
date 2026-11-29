@@ -42,7 +42,7 @@ export async function billDossierUsage(
     return 'not-configured';
   }
 
-  const tenant = await withTenantContext(tenantId, tx =>
+  const tenant = await withTenantContext<{ stripeCustomerId: string | null } | null>(tenantId, tx =>
     tx.tenant.findUnique({ where: { id: tenantId }, select: { stripeCustomerId: true } })
   );
   if (!tenant?.stripeCustomerId) {
