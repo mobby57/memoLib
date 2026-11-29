@@ -68,6 +68,14 @@ export default [
       'no-control-regex': 'off',
       'no-case-declarations': 'off',
       'no-constant-binary-expression': 'warn',
+      // Espaces insécables légitimes en typographie française (texte, commentaires).
+      'no-irregular-whitespace': ['error', {
+        skipStrings: true,
+        skipComments: true,
+        skipTemplates: true,
+        skipJSXText: true,
+        skipRegExps: true,
+      }],
       'react/no-unescaped-entities': 'off',
     },
     settings: {

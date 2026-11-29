@@ -1,7 +1,7 @@
 ﻿// @ts-nocheck
+'use client';
 import { useAuth } from '@clerk/nextjs';
 import { OrganizationSwitcher } from '@clerk/nextjs';
-'use client';
 import { useSession } from '@/hooks/useSession';
 
 import Link from 'next/link';

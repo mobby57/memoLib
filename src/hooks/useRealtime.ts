@@ -1,6 +1,6 @@
 ﻿// @ts-nocheck
-import { useAuth } from '@clerk/nextjs';
 'use client';
+import { useAuth } from '@clerk/nextjs';
 import { useSession } from '@/hooks/useSession';
 
 /**

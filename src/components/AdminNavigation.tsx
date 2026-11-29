@@ -1,5 +1,5 @@
-import { CustomSignOutButton } from '@/components/auth/CustomSignOutButton';
 'use client';
+import { CustomSignOutButton } from '@/components/auth/CustomSignOutButton';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
