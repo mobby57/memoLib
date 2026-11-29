@@ -17,11 +17,15 @@ export default defineConfig({
   ],
   use: {
     baseURL: "http://localhost:3000",
+    extraHTTPHeaders: {
+      "x-e2e-user": Buffer.from(JSON.stringify({ userId: "user_lawyer_e2e" })).toString("base64"),
+    },
     trace: "off",
     video: "off",
     screenshot: "off",
   },
   webServer: {
+    env: { E2E_AUTH_BYPASS: "1" },
     command: "npm run dev",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,

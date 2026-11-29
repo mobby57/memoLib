@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "run": {
-    "startedAt": "2026-11-29T20:55:25.380Z",
-    "finishedAt": "2026-11-29T20:55:26.965Z",
-    "durationMs": 1585,
+    "startedAt": "2026-11-29T21:14:40.098Z",
+    "finishedAt": "2026-11-29T21:14:42.138Z",
+    "durationMs": 2040,
     "commit": null,
     "branch": null,
     "env": "isolated-e2e",
@@ -29,7 +29,7 @@
       "file": "C:\\Users\\moros\\Desktop\\PROD\\memolib-production\\e2e\\smoke.spec.ts",
       "project": "",
       "status": "passed",
-      "durationMs": 142,
+      "durationMs": 188,
       "retries": 0,
       "steps": [
         {

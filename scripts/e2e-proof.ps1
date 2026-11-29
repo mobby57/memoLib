@@ -147,7 +147,7 @@ function Invoke-PhaseScan {
     }
     if (@($failures).Count -gt 0) {
         $failures | ForEach-Object { Write-Err2 $_ }
-        throw "$($failures.Count) probleme(s) detecte(s)."
+        throw "$(@($failures).Count) probleme(s) detecte(s)."
     }
     Write-Ok 'Aucun identifiant en dur, aucun log d''invitation.'
 }
@@ -216,10 +216,10 @@ function Invoke-PhaseValidate {
         $leaks | ForEach-Object { Write-Err2 "Fuite : $_" }
         throw 'Rapport non conforme.'
     }
-    if (-not $json.PSObject.Properties['redactions'] -or $json.redactions.Count -lt 5) {
+    if (-not $json.PSObject.Properties['redactions'] -or @($json.redactions).Count -lt 5) {
         throw 'Champ "redactions" manquant ou incomplet.'
     }
-    if (-not $json.PSObject.Properties['services'] -or $json.services.PSObject.Properties.Count -lt 3) {
+    if (-not $json.PSObject.Properties['services'] -or @($json.services.PSObject.Properties).Count -lt 3) {
         throw 'Champ "services" manquant ou incomplet.'
     }
     Write-Ok "Rapport expurge : $($json.summary.passed)/$($json.summary.total) passes."
@@ -265,11 +265,13 @@ function Invoke-PhaseEnvDown {
     if ($SkipTeardown) { Write-Warn2 'Teardown ignore (-SkipTeardown).'; return }
     $compose = 'docker-compose.e2e.yml'
     if (Test-Path $compose) {
-        docker compose -f $compose down -v --remove-orphans *> $null
-        if ($LASTEXITCODE -ne 0) { Write-Warn2 'docker compose down a echoue (non bloquant).' }
+        & cmd /c "docker compose -f $compose down -v --remove-orphans >nul 2>nul"
+        $exit = $LASTEXITCODE
+        if ($exit -ne 0) { Write-Warn2 "docker compose down exit=$exit (non bloquant)" }
     }
-    Write-Ok 'Conteneurs, volumes et base supprimes.'
+    Write-Ok 'Teardown termine (best-effort)'
 }
+    Write-Ok 'Conteneurs, volumes et base supprimes.'
 
 # ---------------------- doctor ----------------------
 function Invoke-PhaseDoctor {

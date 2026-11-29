@@ -1,7 +1,7 @@
 ﻿{
     "schemaVersion":  1,
-    "generatedAt":  "2026-11-29T21:57:08.1022682+01:00",
-    "commit":  "4a5fcbdb5a0983921efed0574f403f8e7c14c113",
+    "generatedAt":  "2026-11-29T22:14:42.7150784+01:00",
+    "commit":  "84b2a6c65ae1682591836e8b3d9c06192f2538a3",
     "branch":  "fix/billing-ai-egress-ci",
     "dirty":  true,
     "environment":  "isolated-e2e",
@@ -22,12 +22,12 @@
     "artifacts":  [
                       {
                           "path":  "e2e-report.json",
-                          "sha256":  "b92cb13be079f38e80162d3f875b798bcac849b4cb025c9c49ca637df077ef02",
+                          "sha256":  "494c7f0b92f1f3a15083ebeae6ea501bb671de1d546a0ad05996356dcfcf8ffe",
                           "role":  "rapport-expurge"
                       }
                   ],
     "verification":  {
-                         "expected":  "b92cb13be079f38e80162d3f875b798bcac849b4cb025c9c49ca637df077ef02",
+                         "expected":  "494c7f0b92f1f3a15083ebeae6ea501bb671de1d546a0ad05996356dcfcf8ffe",
                          "command":  "Get-FileHash artifacts/e2e-proof/e2e-report.json -Algorithm SHA256"
                      },
     "limits":  [
