@@ -96,7 +96,7 @@ test('Parcours GAFAM : Avocat invite Client + Upload chiffré', async ({ browser
     const input = lawyerPage.locator('input[readonly]');
     await expect(input).toBeVisible({ timeout: 5000 });
     inviteLink = await input.inputValue();
-    console.log(`\n🔗 Lien d'invitation : ${inviteLink}\n`);
+console.log("[OK] Lien d'invitation genere (" + inviteLink.length + " caracteres)");
   });
 
   const clientContext = await browser.newContext();

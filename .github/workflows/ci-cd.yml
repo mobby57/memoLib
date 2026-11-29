@@ -73,19 +73,10 @@ jobs:
         run: npm run test:extraction-eval
 
       - name: Unit tests
-        run: npm run test:ci || echo "JEST_EXIT_CODE=1" >> $GITHUB_ENV
+        run: npm run test:ci
         env:
           DATABASE_URL: 'postgresql://test:test@localhost:5432/test'
           NEXTAUTH_SECRET: 'ci-test-secret-not-for-production'
-
-      - name: Verify tests passed
-        run: |
-          if [ -f ./coverage/coverage-summary.json ]; then
-            echo "✅ Tests passed (coverage report found)"
-          else
-            echo "❌ Tests failed — no coverage report"
-            exit 1
-          fi
 
       - name: Build Next.js
         run: npm run build
@@ -233,7 +224,7 @@ jobs:
     name: Quality Gate
     runs-on: ubuntu-latest
     if: always()
-    needs: [build-and-test, security-scan]
+    needs: [build-and-test, docker-build, security-scan]
 
     steps:
       - name: Evaluate results

@@ -1,0 +1,38 @@
+﻿{
+    "schemaVersion":  1,
+    "generatedAt":  "2026-11-29T21:57:08.1022682+01:00",
+    "commit":  "4a5fcbdb5a0983921efed0574f403f8e7c14c113",
+    "branch":  "fix/billing-ai-egress-ci",
+    "dirty":  true,
+    "environment":  "isolated-e2e",
+    "services":  {
+                     "db":  "postgres-testcontainer",
+                     "blob":  "local-mock",
+                     "stripe":  "test-mode",
+                     "clerk":  "test-instance",
+                     "ai":  "mock",
+                     "email":  "mailpit"
+                 },
+    "summary":  {
+                    "total":  1,
+                    "passed":  1,
+                    "failed":  0,
+                    "skipped":  0
+                },
+    "artifacts":  [
+                      {
+                          "path":  "e2e-report.json",
+                          "sha256":  "b92cb13be079f38e80162d3f875b798bcac849b4cb025c9c49ca637df077ef02",
+                          "role":  "rapport-expurge"
+                      }
+                  ],
+    "verification":  {
+                         "expected":  "b92cb13be079f38e80162d3f875b798bcac849b4cb025c9c49ca637df077ef02",
+                         "command":  "Get-FileHash artifacts/e2e-proof/e2e-report.json -Algorithm SHA256"
+                     },
+    "limits":  [
+                   "La preuve atteste le parcours execute dans cet environnement isole a cette date.",
+                   "Elle ne constitue pas une garantie de conformite ni de securite en production.",
+                   "Les services externes (Clerk, Stripe, IA, email) etaient simules."
+               ]
+}
