@@ -133,3 +133,26 @@ test-results/
 playwright-report/
 
 playwright.local.config.ts
+
+## === E2E Test Artifacts (NEVER COMMIT) ===
+playwright-results/
+playwright-results-metier/
+artifacts/e2e-proof/
+docker-maint/e2e-backup-*/
+docker-maint/**/*.sql
+
+## === Session & Checkpoint Files (LOCAL ONLY) ===
+.checkpoint-*.txt
+CHECKPOINT_*.md
+STAGE-*.md
+THIS-WEEK.md
+NEXT_STEPS_*.md
+SEED_*.md
+DIAGNOSTIQUE-*.md
+AUDIT-*.md
+*-RAPPORT-*.md
+*.diagnostic.md
+*-VERDICT.md
+check-e2e-users.js
+setup-e2e-clerk-user.js
+fix-e2e.ps1
