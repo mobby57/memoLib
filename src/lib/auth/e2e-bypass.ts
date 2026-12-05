@@ -45,12 +45,12 @@ export async function getE2ESession(): Promise<E2ESession | null> {
         status: true,
         tenantId: true,
         clientId: true,
-        tenant: { select: { id: true, name: true, status: true } },
+        Tenant: { select: { id: true, name: true, status: true } },
       },
     });
 
     if (!user || user.status !== 'active') return null;
-    if (user.tenantId && (!user.tenant || user.tenant.status !== 'active')) return null;
+    if (user.tenantId && (!user.Tenant || user.Tenant.status !== 'active')) return null;
 
     return {
       user: {
@@ -59,7 +59,7 @@ export async function getE2ESession(): Promise<E2ESession | null> {
         email: user.email,
         role: user.role,
         tenantId: user.tenantId,
-        tenantName: user.tenant?.name ?? null,
+        tenantName: user.Tenant?.name ?? null,
         clientId: user.clientId,
       },
     };

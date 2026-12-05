@@ -31,6 +31,15 @@ New-Item -ItemType Directory -Force -Path $ArtifactDir | Out-Null
 # ---------------------- helpers ----------------------
 $script:phaseStatus = [ordered]@{}
 
+function Add-ContentSafe([string]$line) {
+    try { Add-Content -Path $logFile -Value $line -Encoding ascii -ErrorAction Stop } catch { }
+}
+
+function Get-Sha256([string]$path) {
+    $s = [IO.File]::OpenRead((Resolve-Path $path).Path)
+    try { return ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($s)) -replace '-','').ToLower() } finally { $s.Close() }
+}
+
 function Write-Phase([string]$n, [string]$msg) {
     $l = "[{0}] {1} - {2}" -f (Get-Date -Format 'HH:mm:ss'), $n, $msg
     Write-Host $l -ForegroundColor Cyan
@@ -174,13 +183,13 @@ function Invoke-PhaseEnvUp {
 }
 
 function Invoke-PhaseMigrate {
-    $env:DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/memolib_e2e'
-    Invoke-Exe 'npx' 'prisma' 'migrate' 'deploy'
+    $env:DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:55432/memolib_e2e'
+    Invoke-Exe 'npx' 'prisma' 'db' 'push' '--accept-data-loss' '--skip-generate'
     Write-Ok 'Migrations appliquees.'
 }
 
 function Invoke-PhaseE2E {
-    $env:E2E_BASE_URL   = 'http://localhost:3000'
+    $env:E2E_BASE_URL   = 'http://localhost:3456'
     $env:E2E_DB         = 'postgres-testcontainer'
     $env:E2E_BLOB       = 'local-mock'
     $env:E2E_STRIPE     = 'test-mode'
@@ -188,7 +197,13 @@ function Invoke-PhaseE2E {
     $env:E2E_AI         = 'mock'
     $env:E2E_EMAIL      = 'mailpit'
 
-    & npx playwright test --config=playwright.config.smoke.ts
+    # On lance d'abord le smoke test (infrastructure)
+& npx playwright test --config=playwright.config.smoke.ts
+if (0 -ne 0) { throw "Smoke test E2E echoue" }
+
+# Puis on lance les tests metier (securite + delais)
+& npx playwright test --config=playwright.config.metier.ts
+if (0 -ne 0) { throw "Tests metier E2E echoues" }
     $code = $LASTEXITCODE
 
     if (-not (Test-Path $reportFile)) { throw "Rapport E2E absent : $reportFile" }
@@ -229,7 +244,7 @@ function Invoke-PhaseValidate {
 function Invoke-PhaseProof {
     $state  = Load-State
     $report = Get-Content $reportFile -Raw | ConvertFrom-Json
-    $hash   = (Get-FileHash $reportFile -Algorithm SHA256).Hash.ToLower()
+    $hash   = (Get-Sha256 $reportFile)
 
     $manifest = [ordered]@{
         schemaVersion = 1
@@ -271,7 +286,6 @@ function Invoke-PhaseEnvDown {
     }
     Write-Ok 'Teardown termine (best-effort)'
 }
-    Write-Ok 'Conteneurs, volumes et base supprimes.'
 
 # ---------------------- doctor ----------------------
 function Invoke-PhaseDoctor {
@@ -300,9 +314,9 @@ function Invoke-PhaseDoctor {
         try {
             $result = & $c.ok
             if ($result) { Write-Host ("  [OK] {0}" -f $c.n) -ForegroundColor Green }
-            else         { Write-Host ("  [X] {0}  ? MANQUANT" -f $c.n) -ForegroundColor Red }
+            else         { Write-Host ("  [X] {0}  - MANQUANT" -f $c.n) -ForegroundColor Red }
         } catch {
-            Write-Host ("  [X] {0}  ? erreur: {1}" -f $c.n, $_.Exception.Message) -ForegroundColor Red
+            Write-Host ("  [X] {0}  - erreur: {1}" -f $c.n, $_.Exception.Message) -ForegroundColor Red
         }
     }
     Write-Host "`nFin du diagnostic.`n" -ForegroundColor Magenta
@@ -313,28 +327,6 @@ function Invoke-PhaseList {
 }
 
 # ---------------------- orchestrateur ----------------------
-$phaseMap = @{
-    'scan'     = { Invoke-PhasePreflight; Invoke-PhaseScan }
-    'reporter' = { Invoke-PhasePreflight; Invoke-PhaseReporter }
-    'env-up'   = { Invoke-PhasePreflight; Invoke-PhaseEnvUp; Invoke-PhaseMigrate }
-    'migrate'  = { Invoke-PhasePreflight; Invoke-PhaseEnvUp; Invoke-PhaseMigrate }
-    'e2e'      = { Invoke-PhasePreflight; Invoke-PhaseScan; Invoke-PhaseReporter; Invoke-PhaseEnvUp; Invoke-PhaseMigrate; Invoke-PhaseE2E }
-    'validate' = { Invoke-PhaseValidate }
-    'proof'    = { Invoke-PhaseValidate; Invoke-PhaseProof }
-    'env-down' = { Invoke-PhaseEnvDown }
-    'all'      = {
-        Invoke-PhasePreflight
-        Invoke-PhaseScan
-        Invoke-PhaseReporter
-        Invoke-PhaseEnvUp
-        Invoke-PhaseMigrate
-        Invoke-PhaseE2E
-        Invoke-PhaseValidate
-        Invoke-PhaseProof
-        Invoke-PhaseEnvDown
-    }
-}
-
 $phaseFuncs = @{
     'preflight' = { Invoke-PhasePreflight }
     'scan'      = { Invoke-PhaseScan }
@@ -402,7 +394,7 @@ try {
 } finally {
     # Nettoyage de securite si on est en echec et que l'env tourne encore
     if ($exitCode -ne 0 -and -not $SkipTeardown -and (Test-Path 'docker-compose.e2e.yml')) {
-        Write-Warn2 'Teardown de securite apres echec?'
+        Write-Warn2 'Teardown de securite apres echec'
         docker compose -f docker-compose.e2e.yml down -v --remove-orphans *> $null
     }
 

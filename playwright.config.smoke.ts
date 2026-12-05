@@ -1,3 +1,4 @@
+import { E2E_DATABASE_URL } from "./e2e/e2e-env";
 import { defineConfig } from "@playwright/test";
 
 /**
@@ -16,7 +17,7 @@ export default defineConfig({
     ["list"],
   ],
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: "http://localhost:3456",
     extraHTTPHeaders: {
       "x-e2e-user": Buffer.from(JSON.stringify({ userId: "user_lawyer_e2e" })).toString("base64"),
     },
@@ -25,10 +26,10 @@ export default defineConfig({
     screenshot: "off",
   },
   webServer: {
-    env: { E2E_AUTH_BYPASS: "1" },
-    command: "npm run dev",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
+    env: { E2E_AUTH_BYPASS: "1", DATABASE_URL: E2E_DATABASE_URL },
+    command: "npm run dev -- --port 3456",
+    url: "http://localhost:3456",
+    reuseExistingServer: false,
     timeout: 120_000,
     stdout: "ignore",
     stderr: "pipe",
