@@ -45,7 +45,7 @@ export function LayoutWrapper({ children }: LayoutWrapperProps) {
       );
     }
     return (
-      <main className="min-h-screen w-full bg-gray-50 dark:bg-gray-900">
+      <main className="min-h-screen w-full bg-gray-50 dark:bg-brand-950">
         <div className="p-6 lg:p-8">
           {children}
         </div>
@@ -68,7 +68,7 @@ export function LayoutWrapper({ children }: LayoutWrapperProps) {
       <div className="fixed top-4 right-4 z-50">
         <NotificationCenter />
       </div>
-      <main className="lg:ml-64 min-h-screen bg-gray-50 dark:bg-gray-900 transition-all duration-300">
+      <main className="lg:ml-64 min-h-screen bg-gray-50 dark:bg-brand-950 transition-all duration-300">
         <CommandPaletteGlobal />
         <GlobalCommandPalette />
         <CommandPalette />
