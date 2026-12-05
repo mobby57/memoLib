@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, User, FileText } from 'lucide-react';
 import { InviteClientModal } from '@/components/dossiers/InviteClientModal';
+import { DossierPdfPackButton } from '@/components/dossiers/DossierPdfPackButton';
 
 type Dossier = {
   id: string;
@@ -14,6 +15,7 @@ type Dossier = {
   clientNom: string | null;
   clientPrenom: string | null;
   recitClient: string | null;
+  checklistComplete?: boolean | null;
   documents: Array<{ id: string; originalName: string; category: string | null; antivirusStatus: string | null }>;
 };
 
@@ -22,6 +24,7 @@ export default function DossierDetailPage() {
   const router = useRouter();
   const [dossier, setDossier] = useState<Dossier | null>(null);
   const [inviting, setInviting] = useState(false);
+  const [selectedDocs, setSelectedDocs] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -123,17 +126,36 @@ export default function DossierDetailPage() {
             ) : (
               <ul className="space-y-2">
                 {dossier.documents.map(document => (
-                  <li key={document.id} className="text-sm">
+                  <li key={document.id} className="text-sm flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      aria-label={`Inclure ${document.originalName} dans le PDF unique`}
+                      checked={selectedDocs.includes(document.id)}
+                      onChange={e =>
+                        setSelectedDocs(prev =>
+                          e.target.checked ? [...prev, document.id] : prev.filter(id => id !== document.id)
+                        )
+                      }
+                    />
+                    <span>
                     <a className="text-blue-700 underline" href={`/api/documents/download/${encodeURIComponent(document.id)}`}>
                       {document.originalName}
                     </a>
                     {document.category === 'client-intake' && ' — informations client à vérifier'}
                     {document.antivirusStatus && ` (${document.antivirusStatus})`}
+                    </span>
                   </li>
                 ))}
               </ul>
             )}
           </div>
+          <DossierPdfPackButton
+            dossierId={dossier.id}
+            dossierNumero={dossier.numero}
+            complete={dossier.checklistComplete === true}
+            documentCount={dossier.documents.length}
+            selectedIds={selectedDocs}
+          />
           <button onClick={() => setInviting(true)} className="mt-6 px-4 py-2 bg-blue-600 text-white rounded-lg">
             Inviter le client
           </button>

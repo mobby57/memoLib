@@ -1,7 +1,11 @@
-﻿import { NextRequest } from 'next/server';
+import { NextRequest } from 'next/server';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { GET, POST, PATCH } from '@/app/api/proofs/route';
 import prisma from '@/lib/prisma';
+
+vi.mock('@/lib/auth/getServerSessionCompat', () => ({
+  getServerSessionCompat: vi.fn().mockResolvedValue({ user: { id: 'user-1', tenantId: 'tenant-123', role: 'AVOCAT' } }),
+}));
 
 vi.mock('@/lib/prisma', () => ({
   __esModule: true,
@@ -25,7 +29,7 @@ describe('/api/proofs', () => {
   });
 
   describe('GET', () => {
-    it('should return proofs', async () => {
+    it('should return proofs (cabinet issu de la session)', async () => {
       const mockProofs = [{ id: '1', type: 'DOCUMENT_RECEPTION', status: 'PENDING_VALIDATION' }];
       (prisma.proof.findMany as any).mockResolvedValue(mockProofs);
       (prisma.proof.count as any).mockResolvedValue(1);
@@ -63,7 +67,7 @@ describe('/api/proofs', () => {
 
   describe('PATCH', () => {
     it('should validate proof', async () => {
-      (prisma.proof.findUnique as any).mockResolvedValue({ id: '1' });
+      (prisma.proof.findFirst as any).mockResolvedValue({ id: '1' });
       (prisma.proof.update as any).mockResolvedValue({ id: '1', status: 'VALIDATED' });
 
       const request = new NextRequest('http://localhost/api/proofs', {

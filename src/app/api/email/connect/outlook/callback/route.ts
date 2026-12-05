@@ -1,6 +1,8 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { getSecurePrisma } from '@/lib/prisma';;
 import { logger } from '@/lib/logger';
+import { getServerSessionCompat } from '@/lib/auth/getServerSessionCompat';
+import { verifyOAuthState } from '@/lib/security/oauth-state';
 
 /**
  * GET /api/email/connect/outlook/callback
@@ -26,15 +28,21 @@ export async function GET(request: NextRequest) {
   }
 
   // DÃ©coder le state
-  let tenantId: string;
-  let userId: string;
-  try {
-    const decoded = JSON.parse(Buffer.from(state, 'base64url').toString());
-    tenantId = decoded.tenantId;
-    userId = decoded.userId;
-  } catch {
+  // Le state doit etre signe, recent, et correspondre a la session qui revient du fournisseur.
+  const session = await getServerSessionCompat();
+  if (!session?.user?.tenantId) {
+    return NextResponse.redirect(`${baseUrl}/fr/auth/login`);
+  }
+  const verified = verifyOAuthState(state, {
+    provider: 'outlook',
+    tenantId: session.user.tenantId as string,
+    userId: session.user.id as string,
+  });
+  if (!verified) {
+    logger.warn('[Outlook Connect] State OAuth invalide ou ne correspondant pas a la session');
     return NextResponse.redirect(`${baseUrl}/fr/settings/emails?error=invalid_state`);
   }
+  const { tenantId, userId } = verified;
 
   const clientId = process.env.AZURE_CLIENT_ID!;
   const clientSecret = process.env.AZURE_CLIENT_SECRET!;

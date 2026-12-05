@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSecurePrisma } from '@/lib/prisma';;
 import { logger } from '@/lib/logger';
+import { createOAuthState } from '@/lib/security/oauth-state';
 
 /**
  * GET /api/email/connect/gmail
@@ -34,11 +35,18 @@ export async function GET(request: NextRequest) {
     'https://www.googleapis.com/auth/userinfo.email',
   ].join(' ');
 
-  // State = tenantId + userId (pour retrouver l'utilisateur au callback)
-  const state = Buffer.from(JSON.stringify({
+  // State signe : tenantId + userId + provider + expiration (10 min)
+  const state = createOAuthState({
     tenantId: session.user.tenantId,
-    userId: session.user.id,
-  })).toString('base64url');
+    userId: session.user.id as string,
+    provider: 'gmail',
+  });
+  if (!state) {
+    return NextResponse.json(
+      { error: 'OAUTH_STATE_SECRET manquant : connexion Gmail indisponible' },
+      { status: 503 }
+    );
+  }
 
   const params = new URLSearchParams({
     client_id: clientId,

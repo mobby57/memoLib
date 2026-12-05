@@ -1,10 +1,23 @@
 ﻿import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { calculerDateLimiteUniverselle } from '@/lib/ceseda-delais';
 
 const prisma = new PrismaClient();
 
 export async function POST(req: Request) {
+  // Echec ferme : EMAIL_WEBHOOK_SECRET obligatoire.
+  const expected = process.env.EMAIL_WEBHOOK_SECRET;
+  const provided = req.headers.get('x-webhook-secret');
+  if (!expected || !provided) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
     const body = await req.json();
     

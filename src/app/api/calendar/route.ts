@@ -3,22 +3,41 @@ import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import prisma from '@/lib/prisma';
 import { NotificationService } from '@/lib/notifications';
+import { getServerSessionCompat } from '@/lib/auth/getServerSessionCompat';
+
+/** Resout le cabinet depuis la session, jamais depuis la requete. */
+async function requireTenantSession() {
+  const session = await getServerSessionCompat();
+  if (!session?.user) {
+    return { error: NextResponse.json({ error: 'Non authentifie' }, { status: 401 }) };
+  }
+  if (!session.user.tenantId) {
+    return { error: NextResponse.json({ error: 'Cabinet requis' }, { status: 403 }) };
+  }
+  if (session.user.role === 'CLIENT') {
+    return { error: NextResponse.json({ error: 'Acces refuse' }, { status: 403 }) };
+  }
+  return { user: session.user, tenantId: session.user.tenantId as string };
+}
+
+const PATCHABLE_FIELDS = [
+  'title', 'description', 'location', 'startDate', 'endDate', 'allDay',
+  'type', 'status', 'reminders', 'isRecurring', 'recurrenceRule',
+] as const;
 
 // GET - Recuperer les evenements du calendrier
 export async function GET(request: NextRequest) {
   try {
+    const ctx = await requireTenantSession();
+    if ('error' in ctx) return ctx.error;
+    const tenantId = ctx.tenantId;
     const { searchParams } = new URL(request.url);
-    const tenantId = searchParams.get('tenantId');
     const userId = searchParams.get('userId');
     const dossierId = searchParams.get('dossierId');
     const clientId = searchParams.get('clientId');
     const startDate = searchParams.get('startDate');
     const endDate = searchParams.get('endDate');
     const type = searchParams.get('type');
-
-    if (!tenantId) {
-      return NextResponse.json({ error: 'tenantId requis' }, { status: 400 });
-    }
 
     const where: Record<string, unknown> = { tenantId };
 
@@ -53,10 +72,12 @@ export async function GET(request: NextRequest) {
 // POST - Creer un evenement
 export async function POST(request: NextRequest) {
   try {
+    const ctx = await requireTenantSession();
+    if ('error' in ctx) return ctx.error;
+    const tenantId = ctx.tenantId;
     const body = await request.json();
     const {
-      tenantId,
-      userId,
+      userId: requestedUserId,
       dossierId,
       clientId,
       title,
@@ -72,13 +93,26 @@ export async function POST(request: NextRequest) {
       recurrenceRule,
     } = body;
 
-    if (!tenantId || !userId || !title || !startDate || !endDate) {
+    if (!title || !startDate || !endDate) {
       return NextResponse.json(
-        { error: 'tenantId, userId, title, startDate et endDate requis' },
+        { error: 'title, startDate et endDate requis' },
         { status: 400 }
       );
     }
 
+    const userId = requestedUserId || ctx.user.id;
+    if (userId !== ctx.user.id) {
+      const member = await prisma.user.findFirst({ where: { id: userId, tenantId }, select: { id: true } });
+      if (!member) return NextResponse.json({ error: 'Utilisateur introuvable' }, { status: 404 });
+    }
+    if (dossierId) {
+      const d = await prisma.dossier.findFirst({ where: { id: dossierId, tenantId }, select: { id: true } });
+      if (!d) return NextResponse.json({ error: 'Dossier introuvable' }, { status: 404 });
+    }
+    if (clientId) {
+      const cl = await prisma.client.findFirst({ where: { id: clientId, tenantId }, select: { id: true } });
+      if (!cl) return NextResponse.json({ error: 'Client introuvable' }, { status: 404 });
+    }
     const event = await prisma.calendarEvent.create({
       data: {
         tenantId,
@@ -119,13 +153,27 @@ export async function POST(request: NextRequest) {
 // PATCH - Mettre a jour un evenement
 export async function PATCH(request: NextRequest) {
   try {
+    const ctx = await requireTenantSession();
+    if ('error' in ctx) return ctx.error;
     const body = await request.json();
-    const { eventId, ...updateData } = body;
+    const { eventId } = body;
 
     if (!eventId) {
       return NextResponse.json({ error: 'eventId requis' }, { status: 400 });
     }
 
+    const existing = await prisma.calendarEvent.findFirst({
+      where: { id: eventId, tenantId: ctx.tenantId },
+      select: { id: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: 'Evenement introuvable' }, { status: 404 });
+    }
+
+    const updateData: Record<string, unknown> = {};
+    for (const key of PATCHABLE_FIELDS) {
+      if (body[key] !== undefined) updateData[key] = body[key];
+    }
     // Convertir les dates si presentes
     if (updateData.startDate) updateData.startDate = new Date(updateData.startDate);
     if (updateData.endDate) updateData.endDate = new Date(updateData.endDate);
@@ -133,7 +181,7 @@ export async function PATCH(request: NextRequest) {
 
     const event = await prisma.calendarEvent.update({
       where: { id: eventId },
-      data: updateData,
+      data: updateData as any,
       include: {
         user: { select: { name: true, email: true } },
         dossier: { select: { numero: true } },
@@ -151,6 +199,8 @@ export async function PATCH(request: NextRequest) {
 // DELETE - Supprimer un evenement
 export async function DELETE(request: NextRequest) {
   try {
+    const ctx = await requireTenantSession();
+    if ('error' in ctx) return ctx.error;
     const { searchParams } = new URL(request.url);
     const eventId = searchParams.get('eventId');
 
@@ -158,9 +208,12 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'eventId requis' }, { status: 400 });
     }
 
-    await prisma.calendarEvent.delete({
-      where: { id: eventId },
+    const result = await prisma.calendarEvent.deleteMany({
+      where: { id: eventId, tenantId: ctx.tenantId },
     });
+    if (result.count === 0) {
+      return NextResponse.json({ error: 'Evenement introuvable' }, { status: 404 });
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

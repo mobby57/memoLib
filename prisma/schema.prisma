@@ -300,6 +300,7 @@ model Dossier {
   invitations         Invitation[]
   accessGrants        AccessGrant[]
   ReasoningWorkspaces WorkspaceReasoning[]
+  checklistItems      DossierChecklistItem[]
 
   @@unique([tenantId, numero])
   @@unique([id, tenantId])
@@ -361,6 +362,7 @@ model DossierChecklistItem {
   order       Int       @default(0)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime
+  dossier     Dossier   @relation(fields: [dossierId], references: [id], onDelete: Cascade)
 
   @@index([dossierId])
   @@index([dossierId, status], map: "DossierChecklistItem_status_idx")
@@ -935,6 +937,7 @@ model Tenant {
   Document          Document[]
   Dossier           Dossier[]
   Draft             Draft[]
+  OutboundEmailApproval OutboundEmailApproval[]
   Ecriture          Ecriture[]
   Email             Email[]
   Facture           Facture[]
@@ -2003,4 +2006,31 @@ model ReasoningTransition {
   workspace             WorkspaceReasoning  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId, createdAt])
+}
+
+/// File d'approbation humaine des emails automatiques destines aux clients.
+/// Aucun email automatique vers un client ne part sans passage par cette table.
+model OutboundEmailApproval {
+  id              String    @id @default(uuid())
+  tenantId        String
+  dossierId       String?
+  source          String
+  toEmail         String
+  subject         String
+  html            String
+  text            String?
+  status          String    @default("PENDING") // PENDING | SENT | FAILED | REJECTED | EXPIRED
+  dedupeKey       String
+  requestedAt     DateTime  @default(now())
+  expiresAt       DateTime?
+  decidedBy       String?
+  decidedAt       DateTime?
+  rejectionReason String?
+  sentAt          DateTime?
+  sendError       String?
+  Tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, dedupeKey])
+  @@index([tenantId, status])
+  @@index([tenantId, requestedAt])
 }

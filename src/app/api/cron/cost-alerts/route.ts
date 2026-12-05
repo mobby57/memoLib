@@ -21,16 +21,15 @@ const CRON_SECRET = process.env.CRON_SECRET;
 export async function GET(request: NextRequest) {
   // Vérifier l'autorisation
   const authHeader = request.headers.get('authorization');
-  const cronHeader = request.headers.get('x-vercel-cron');
+  // x-vercel-cron est un en-tete que n'importe quel client peut forger : il ne prouve rien.
   const tokenParam = request.nextUrl.searchParams.get('token');
 
   const isAuthorized =
-    cronHeader === '1' ||
     Boolean(CRON_SECRET && authHeader === `Bearer ${CRON_SECRET}`) ||
     Boolean(CRON_SECRET && tokenParam === CRON_SECRET) ||
     process.env.NODE_ENV === 'development';
 
-  if (!CRON_SECRET && process.env.NODE_ENV !== 'development' && cronHeader !== '1') {
+  if (!CRON_SECRET && process.env.NODE_ENV !== 'development') {
     return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
   }
 

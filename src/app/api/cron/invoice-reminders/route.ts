@@ -1,4 +1,4 @@
-﻿/**
+/**
  * CRON: /api/cron/invoice-reminders
  * 
  * Envoie des rappels automatiques pour les factures impayÃ©es.
@@ -11,16 +11,17 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getSecurePrisma } from '@/lib/prisma';;
-import { sendEmail } from '@/lib/email/email-service';
+import { getSystemPrisma } from '@/lib/prisma';
+import { queueClientEmail } from '@/lib/email/outbound-approval';
 import { logger } from '@/lib/logger';
 
 const CRON_SECRET = process.env.CRON_SECRET;
 
 export async function GET(req: NextRequest) {
-  const prisma = await getSecurePrisma();
+  // Cron : aucune session utilisateur, donc client systeme (getSecurePrisma exige un cabinet en session).
+  const prisma = getSystemPrisma();
   const authHeader = req.headers.get('authorization');
-  if (CRON_SECRET && authHeader !== `Bearer ${CRON_SECRET}`) {
+  if (!CRON_SECRET || authHeader !== `Bearer ${CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -93,7 +94,11 @@ export async function GET(req: NextRequest) {
 <p>Cordialement,<br>${cabinetName}</p>`,
         };
 
-        await sendEmail({
+        // Mise en attente d'approbation : aucun rappel (surtout pas une mise en demeure) ne part sans avocat.
+        await queueClientEmail({
+          tenantId: facture.tenantId,
+          source: 'cron/invoice-reminders',
+          dedupeKey: `facture:${facture.id}:${level}`,
           to: clientEmail,
           subject: subjects[level],
           html: bodies[level],
