@@ -1,11 +1,17 @@
 import { auth } from '@clerk/nextjs/server';
 import prisma from '@/lib/prisma';
+import { getE2ESession } from './e2e-bypass';
 
 /**
  * Resolves the active Clerk organization to an internal tenant and membership.
  * Personal accounts remain available for existing client and super-admin users.
  */
 export async function getServerSessionCompat() {
+  // ---- Bypass E2E (no-op en production) ----
+  const e2e = await getE2ESession();
+  if (e2e) return e2e;
+  // ------------------------------------------
+
   const { userId, orgId, orgRole } = await auth();
   if (!userId) return null;
 

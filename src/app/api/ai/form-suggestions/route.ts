@@ -1,5 +1,6 @@
 ﻿import { logger } from '@/lib/logger';
 import { NextRequest, NextResponse } from 'next/server';
+import { getServerSessionCompat } from '@/lib/auth/getServerSessionCompat';
 
 /**
  *  API: Suggestions IA pour formulaires interactifs
@@ -9,6 +10,14 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {
+    const session = await getServerSessionCompat();
+    if (!session?.user) {
+      return NextResponse.json({ success: false, error: 'Non authentifie' }, { status: 401 });
+    }
+    if (!session.user.tenantId) {
+      return NextResponse.json({ success: false, error: 'Cabinet requis' }, { status: 403 });
+    }
+
     const { formId, fieldId, context } = await request.json();
 
     // Analyser le contexte avec le moteur local (Ollama)

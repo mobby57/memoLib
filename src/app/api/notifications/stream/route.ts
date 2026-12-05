@@ -1,14 +1,15 @@
 ﻿import { NextRequest } from 'next/server';
+import { getServerSessionCompat } from '@/lib/auth/getServerSessionCompat';
 import { registerSSEClient, unregisterSSEClient } from '@/lib/notifications';
 
 // GET - Stream SSE pour les notifications en temps reel
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const userId = searchParams.get('userId');
-
-  if (!userId) {
-    return new Response('userId requis', { status: 400 });
+  // L'utilisateur vient de la session ; le parametre ?userId est ignore.
+  const session = await getServerSessionCompat();
+  if (!session?.user?.id) {
+    return new Response('Non authentifie', { status: 401 });
   }
+  const userId = session.user.id as string;
 
   const stream = new ReadableStream({
     start(controller) {

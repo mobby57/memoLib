@@ -3,12 +3,30 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import crypto from 'crypto';
 import { logger } from '@/lib/logger';
+import { getServerSessionCompat } from '@/lib/auth/getServerSessionCompat';
+
+/** Resout la session et le cabinet depuis l'authentification, jamais depuis la requete. */
+async function requireTenantSession() {
+  const session = await getServerSessionCompat();
+  if (!session?.user) {
+    return { error: NextResponse.json({ error: 'Non authentifie' }, { status: 401 }) };
+  }
+  if (!session.user.tenantId) {
+    return { error: NextResponse.json({ error: 'Cabinet requis' }, { status: 403 }) };
+  }
+  if (session.user.role === 'CLIENT') {
+    return { error: NextResponse.json({ error: 'Acces refuse' }, { status: 403 }) };
+  }
+  return { user: session.user, tenantId: session.user.tenantId as string };
+}
 
 // GET - Liste des preuves
 export async function GET(request: NextRequest) {
   try {
+    const ctx = await requireTenantSession();
+    if ('error' in ctx) return ctx.error;
+    const tenantId = ctx.tenantId;
     const { searchParams } = new URL(request.url);
-    const tenantId = searchParams.get('tenantId');
     const dossierId = searchParams.get('dossierId');
     const type = searchParams.get('type');
     const status = searchParams.get('status');
@@ -50,9 +68,13 @@ export async function GET(request: NextRequest) {
 // POST - Créer une preuve
 export async function POST(request: NextRequest) {
   try {
+    const ctx = await requireTenantSession();
+    if ('error' in ctx) return ctx.error;
+    const tenantId = ctx.tenantId;
+    const capturedBy = ctx.user.id;
+
     const body = await request.json();
     const {
-      tenantId,
       type,
       title,
       description,
@@ -65,12 +87,21 @@ export async function POST(request: NextRequest) {
       fileMimeType,
       fileSize,
       proofDate,
-      capturedBy,
       metadata,
     } = body;
 
-    if (!tenantId || !type || !title || !proofDate || !capturedBy) {
+    if (!type || !title || !proofDate) {
       return NextResponse.json({ error: 'Champs requis manquants' }, { status: 400 });
+    }
+
+    if (dossierId) {
+      const dossier = await prisma.dossier.findFirst({
+        where: { id: dossierId, tenantId },
+        select: { id: true },
+      });
+      if (!dossier) {
+        return NextResponse.json({ error: 'Dossier introuvable' }, { status: 404 });
+      }
     }
 
     const proofDateParsed = new Date(proofDate);
@@ -132,14 +163,18 @@ export async function POST(request: NextRequest) {
 // PATCH - Valider/Rejeter une preuve
 export async function PATCH(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { proofId, status, validatedBy, rejectionReason } = body;
+    const ctx = await requireTenantSession();
+    if ('error' in ctx) return ctx.error;
+    const validatedBy = ctx.user.id;
 
-    if (!proofId || !status || !validatedBy) {
-      return NextResponse.json({ error: 'proofId, status et validatedBy requis' }, { status: 400 });
+    const body = await request.json();
+    const { proofId, status, rejectionReason } = body;
+
+    if (!proofId || !status) {
+      return NextResponse.json({ error: 'proofId et status requis' }, { status: 400 });
     }
 
-    const existing = await prisma.proof.findUnique({ where: { id: proofId } });
+    const existing = await prisma.proof.findFirst({ where: { id: proofId, tenantId: ctx.tenantId } });
     if (!existing) {
       return NextResponse.json({ error: 'Preuve non trouvée' }, { status: 404 });
     }

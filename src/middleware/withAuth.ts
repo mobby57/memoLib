@@ -41,7 +41,7 @@ export function withAuth(handler: AuthenticatedHandler) {
     try {
       const session = null;
 
-      if (!null) {
+      if (!session) {
         return NextResponse.json(
           { error: 'Non authentifié', code: 'UNAUTHORIZED' },
           { status: 401 }
@@ -84,7 +84,7 @@ export function withRole(allowedRoles: string[]) {
       try {
         const session = null;
 
-        if (!null) {
+        if (!session) {
           return NextResponse.json(
             { error: 'Non authentifié', code: 'UNAUTHORIZED' },
             { status: 401 }

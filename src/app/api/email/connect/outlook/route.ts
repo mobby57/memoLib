@@ -1,5 +1,6 @@
 import { getServerSessionCompat } from '@/lib/auth/getServerSessionCompat';
 import { NextRequest, NextResponse } from 'next/server';
+import { createOAuthState } from '@/lib/security/oauth-state';
 /**
  * GET /api/email/connect/outlook
  * 
@@ -31,11 +32,18 @@ export async function GET(request: NextRequest) {
     'offline_access',
   ].join(' ');
 
-  // State = tenantId + userId
-  const state = Buffer.from(JSON.stringify({
+  // State signe : tenantId + userId + provider + expiration (10 min)
+  const state = createOAuthState({
     tenantId: (session.user as any).tenantId,
     userId: (session.user as any).id,
-  })).toString('base64url');
+    provider: 'outlook',
+  });
+  if (!state) {
+    return NextResponse.json(
+      { error: 'OAUTH_STATE_SECRET manquant : connexion Outlook indisponible' },
+      { status: 503 }
+    );
+  }
 
   const params = new URLSearchParams({
     client_id: clientId,

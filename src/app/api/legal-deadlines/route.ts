@@ -77,12 +77,12 @@ export async function GET(request: NextRequest) {
     if (dossierId) where.dossierId = dossierId;
     if (status && deadlineStatuses.includes(status as (typeof deadlineStatuses)[number])) where.status = status;
 
-    const [deadlines, total] = await Promise.all([
+    const [rows, total] = await Promise.all([
       prisma.legalDeadline.findMany({
         where,
         include: {
-          dossier: { select: { numero: true, client: { select: { firstName: true, lastName: true } } } },
-          alerts: { orderBy: { sentAt: 'desc' }, take: 3 },
+          Dossier: { select: { numero: true, Client: { select: { firstName: true, lastName: true } } } },
+          DeadlineAlert: { orderBy: { sentAt: 'desc' }, take: 3 },
         },
         orderBy: { dueDate: 'asc' },
         take: limit,
@@ -90,6 +90,12 @@ export async function GET(request: NextRequest) {
       }),
       prisma.legalDeadline.count({ where }),
     ]);
+    // Noms de relations Prisma (Dossier, Client, DeadlineAlert) ; la forme de l'API reste inchangee.
+    const deadlines = rows.map(({ Dossier, DeadlineAlert, ...rest }: any) => ({
+      ...rest,
+      dossier: Dossier ? { numero: Dossier.numero, client: Dossier.Client ?? null } : null,
+      alerts: DeadlineAlert,
+    }));
     return NextResponse.json({ deadlines, total, hasMore: offset + deadlines.length < total });
   } catch (error) {
     logger.error('Erreur GET legal-deadlines', error instanceof Error ? error : undefined, { route: '/api/legal-deadlines' });

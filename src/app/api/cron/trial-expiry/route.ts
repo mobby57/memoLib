@@ -1,4 +1,4 @@
-﻿/**
+/**
  * CRON: /api/cron/trial-expiry
  * 
  * Envoie des emails aux utilisateurs dont l'essai gratuit expire bientÃ´t.
@@ -8,16 +8,17 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getSecurePrisma } from '@/lib/prisma';;
+import { getSystemPrisma } from '@/lib/prisma';
 import { sendEmail } from '@/lib/email/email-service';
 import { logger } from '@/lib/logger';
 
 const CRON_SECRET = process.env.CRON_SECRET;
 
 export async function GET(req: NextRequest) {
-  const prisma = await getSecurePrisma();
+  // Cron : aucune session utilisateur, donc client systeme (getSecurePrisma exige un cabinet en session).
+  const prisma = getSystemPrisma();
   const authHeader = req.headers.get('authorization');
-  if (CRON_SECRET && authHeader !== `Bearer ${CRON_SECRET}`) {
+  if (!CRON_SECRET || authHeader !== `Bearer ${CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

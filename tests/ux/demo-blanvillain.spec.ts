@@ -1,9 +1,10 @@
 ﻿import { test, expect } from '@playwright/test';
+import { requireEnv } from './e2e-credentials';
 
 const LAWYER_EMAIL = 'test+clerk_test@memolib.dev';
-const LAWYER_PASSWORD = 'Mem0L!b_Secure_2026#Dupont';
+const LAWYER_PASSWORD = requireEnv('E2E_LAWYER_PASSWORD');
 const CLIENT_EMAIL = 'client-test+clerk_test@memolib.dev';
-const CLIENT_PASSWORD = 'Mem0L!b_Secure_2026#Client';
+const CLIENT_PASSWORD = requireEnv('E2E_CLIENT_PASSWORD');
 
 async function clerkLogin(page: any, email: string, password: string) {
   await page.goto('/fr/auth/login');

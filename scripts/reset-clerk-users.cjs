@@ -21,6 +21,15 @@ async function clerkFetch(method, endpoint, body) {
   return { ok: res.ok, status: res.status, data };
 }
 
+function requireEnv(name) {
+  const value = process.env[name];
+  if (!value) {
+    console.error(name + ' manquant : definissez-le dans votre environnement local (voir .env.example).');
+    process.exit(1);
+  }
+  return value;
+}
+
 async function resetUser({ email, username, password, firstName, lastName, role }) {
   console.log(`\n👤 Reset de ${email}...`);
   
@@ -55,7 +64,7 @@ async function resetUser({ email, username, password, firstName, lastName, role 
   await resetUser({
     email: 'test+clerk_test@memolib.dev',
     username: 'maitre_dupont_demo',
-    password: 'Mem0L!b_Secure_2026#Dupont',
+    password: requireEnv('E2E_LAWYER_PASSWORD'),
     firstName: 'Maître',
     lastName: 'Dupont',
     role: 'AVOCAT',
@@ -63,7 +72,7 @@ async function resetUser({ email, username, password, firstName, lastName, role 
   await resetUser({
     email: 'client-test+clerk_test@memolib.dev',
     username: 'client_test_demo',
-    password: 'Mem0L!b_Secure_2026#Client',
+    password: requireEnv('E2E_CLIENT_PASSWORD'),
     firstName: 'Client',
     lastName: 'Test',
     role: 'CLIENT',

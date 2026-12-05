@@ -1,7 +1,8 @@
 ﻿import { test, expect } from '@playwright/test';
+import { requireEnv } from './e2e-credentials';
 
 const LAWYER_EMAIL = 'test+clerk_test@memolib.dev';
-const LAWYER_PASSWORD = 'Mem0L!b_Secure_2026#Dupont';
+const LAWYER_PASSWORD = requireEnv('E2E_LAWYER_PASSWORD');
 
 test('Test du bouton Créer le Dossier', async ({ page }) => {
   test.setTimeout(120_000);

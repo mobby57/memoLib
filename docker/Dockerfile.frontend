@@ -8,6 +8,9 @@ WORKDIR /app
 
 # Stage: Dependencies
 FROM base AS deps
+# Outils de compilation pour les modules natifs sans binaire musl (better-sqlite3).
+# Limités à ce stage: l'image finale (runner) ne les contient pas.
+RUN apk add --no-cache python3 make g++
 COPY package*.json ./
 COPY prisma ./prisma
 RUN npm ci --legacy-peer-deps && npm cache clean --force

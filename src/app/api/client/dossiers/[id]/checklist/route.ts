@@ -1,4 +1,4 @@
-﻿import { getServerSessionCompat } from '@/lib/auth/getServerSessionCompat';
+import { getServerSessionCompat } from '@/lib/auth/getServerSessionCompat';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSecurePrisma } from '@/lib/prisma';;
 
@@ -14,8 +14,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const user = session.user as any;
 
+  // 🛡️ CORRECTIF SECURITE (Test E2E N4) : Route strictement reservee aux clients
+  if (!user.clientId) {
+    return NextResponse.json({ error: 'Acces interdit : reserve aux clients' }, { status: 403 });
+  }
+
   const dossier = await prisma.dossier.findFirst({
-    where: { id, clientId: user.clientId || undefined },
+    where: { id, clientId: user.clientId },
     select: {
       id: true,
       numero: true,

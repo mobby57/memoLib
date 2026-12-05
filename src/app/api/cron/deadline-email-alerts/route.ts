@@ -20,7 +20,11 @@ export async function GET(request: Request) {
   // VÃ©rifier le token cron (sÃ©curitÃ©)
   const url = new URL(request.url);
   const token = url.searchParams.get('token');
-  if (token !== process.env.CRON_SECRET && process.env.NODE_ENV === 'production') {
+  const secret = process.env.CRON_SECRET;
+  const authorized =
+    Boolean(secret) &&
+    (request.headers.get('authorization') === `Bearer ${secret}` || token === secret);
+  if (!authorized && process.env.NODE_ENV !== 'development') {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

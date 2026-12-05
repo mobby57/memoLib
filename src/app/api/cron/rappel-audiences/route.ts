@@ -1,6 +1,6 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
-import { getSecurePrisma } from '@/lib/prisma';;
-import { sendEmail } from '@/lib/email/email-service';
+import { NextRequest, NextResponse } from 'next/server';
+import { getSystemPrisma } from '@/lib/prisma';
+import { queueClientEmail } from '@/lib/email/outbound-approval';
 import { logger } from '@/lib/logger';
 
 /**
@@ -9,7 +9,8 @@ import { logger } from '@/lib/logger';
  * Inclut un resume du dossier.
  */
 export async function GET(request: NextRequest) {
-  const prisma = await getSecurePrisma();
+  // Cron : aucune session utilisateur, donc client systeme (getSecurePrisma exige un cabinet en session).
+  const prisma = getSystemPrisma();
   const { searchParams } = new URL(request.url);
   const token = searchParams.get('token');
   if (token !== process.env.CRON_SECRET) {
@@ -38,13 +39,18 @@ export async function GET(request: NextRequest) {
   for (const audience of audiences) {
     const clientEmail = audience.dossier?.Client?.email;
     if (!clientEmail) continue;
-    const sent = await sendEmail({
+    const sent = await queueClientEmail({
+      tenantId: audience.tenantId,
+      dossierId: audience.dossierId ?? null,
+      source: 'cron/rappel-audiences',
+      dedupeKey: `audience:${audience.id}`,
+      expiresAt: audience.startDate,
       to: clientEmail,
       subject: 'Rappel - audience demain',
       html: '<p>Votre audience est prevue demain. Merci de consulter les informations de votre dossier.</p>',
       text: 'Votre audience est prevue demain. Merci de consulter les informations de votre dossier.',
     });
-    if (sent.success) rappelsEnvoyes++;
+    if (sent.queued) rappelsEnvoyes++;
   }
   logger.info('Rappels audiences traites', {
     audienceCount: audiences.length,

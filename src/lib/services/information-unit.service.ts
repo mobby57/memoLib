@@ -1,4 +1,4 @@
-﻿// @ts-nocheck
+// @ts-nocheck
 /**
  * InformationUnitService
  *
@@ -312,20 +312,21 @@ export class InformationUnitService {
         } else if (timeSinceChange > ESCALATION_RULES.INCOMPLETE.reminder_at) {
           // 48h: send reminder email (don't transition yet)
           escalationAction = 'CLIENT_REMINDER';
-          // Send reminder email to client
+          // Rappel client : mis en attente d'approbation d'un avocat, jamais envoye automatiquement
           try {
-            const { Resend } = await import('resend');
-            const resend = new Resend(process.env.RESEND_API_KEY);
-            if (process.env.RESEND_API_KEY && unit.metadata?.clientEmail) {
-              await resend.emails.send({
-                from: process.env.EMAIL_FROM || 'noreply@memoLib.com',
+            if (unit.metadata?.clientEmail) {
+              const { queueClientEmail } = await import('@/lib/email/outbound-approval');
+              await queueClientEmail({
+                tenantId: unit.tenantId,
+                source: 'service/information-unit-escalation',
+                dedupeKey: `information-unit:${unit.id}:client-reminder`,
                 to: unit.metadata.clientEmail as string,
                 subject: 'Rappel : Informations manquantes - memoLib',
-                html: `<h2>Informations manquantes</h2><p>Des informations sont encore nécessaires pour votre dossier. Merci de les compléter.</p>`,
+                html: '<h2>Informations manquantes</h2><p>Des informations sont encore n&eacute;cessaires pour votre dossier. Merci de les compl&eacute;ter.</p>',
               });
             }
           } catch (emailError) {
-            console.error('[Escalation] Failed to send client reminder:', emailError);
+            console.error('[Escalation] Failed to queue client reminder:', emailError);
           }
         }
       }

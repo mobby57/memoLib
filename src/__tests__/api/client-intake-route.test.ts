@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   findActiveClientDossierGrant: vi.fn(),
   withTenantContextBatch: vi.fn(),
   documentCreate: vi.fn(),
+  dossierUpdateMany: vi.fn(),
+  billDossierUsage: vi.fn(),
   mkdir: vi.fn(),
   unlink: vi.fn(),
   writeFile: vi.fn(),
@@ -27,6 +29,9 @@ vi.mock('@/lib/security/antivirus', () => ({
 vi.mock('@/lib/logger', () => ({
   logger: { error: mocks.loggerError },
 }));
+vi.mock('@/lib/billing/usage-billing-safe', () => ({
+  billDossierUsage: mocks.billDossierUsage,
+}));
 vi.mock('node:fs/promises', () => ({
   mkdir: mocks.mkdir,
   unlink: mocks.unlink,
@@ -43,6 +48,20 @@ function createRequest(payload: unknown) {
   });
 }
 
+type BatchClient = {
+  document: { create: (args: unknown) => Promise<unknown> };
+  dossier: { updateMany: (args: unknown) => Promise<unknown> };
+};
+
+// Exécute les opérations du batch sur un faux client transactionnel.
+const runBatch = async (_tenantId: string, operations: (client: BatchClient) => Promise<unknown>[]) =>
+  Promise.all(
+    operations({
+      document: { create: mocks.documentCreate },
+      dossier: { updateMany: mocks.dossierUpdateMany },
+    })
+  );
+
 describe('/api/client/intake', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -54,6 +73,8 @@ describe('/api/client/intake', () => {
     });
     mocks.withTenantContextBatch.mockResolvedValue([]);
     mocks.documentCreate.mockResolvedValue({ id: 'document-id' });
+    mocks.dossierUpdateMany.mockResolvedValue({ count: 1 });
+    mocks.billDossierUsage.mockResolvedValue('billed');
     mocks.mkdir.mockResolvedValue(undefined);
     mocks.unlink.mockResolvedValue(undefined);
     mocks.writeFile.mockResolvedValue(undefined);
@@ -87,12 +108,7 @@ describe('/api/client/intake', () => {
   });
 
   it('stores the form under the grant tenant and internal user ID', async () => {
-    mocks.withTenantContextBatch.mockImplementation(
-      async (
-        _tenantId: string,
-        operations: (client: { document: { create: (args: unknown) => Promise<unknown> } }) => Promise<unknown>[]
-      ) => Promise.all(operations({ document: { create: mocks.documentCreate } }))
-    );
+    mocks.withTenantContextBatch.mockImplementation(runBatch);
 
     const response = await POST(createRequest({
       dossierId: 'dossier-a',
@@ -115,13 +131,39 @@ describe('/api/client/intake', () => {
     expect(mocks.scanDocumentAsync).toHaveBeenCalledTimes(1);
   });
 
+  it('marks the dossier completed in the same batch and triggers billing once saved', async () => {
+    mocks.withTenantContextBatch.mockImplementation(runBatch);
+
+    const response = await POST(createRequest({
+      dossierId: 'dossier-a',
+      originalLang: 'fr',
+      answers: { q1: 'Situation décrite', q2: 'Aucun enfant' },
+    }));
+
+    expect(response.status).toBe(201);
+    expect(mocks.withTenantContextBatch).toHaveBeenCalledTimes(1);
+    expect(mocks.dossierUpdateMany).toHaveBeenCalledWith({
+      where: { id: 'dossier-a', tenantId: 'tenant-a', clientCompletedAt: null },
+      data: { clientCompletedAt: expect.any(Date) },
+    });
+    expect(mocks.billDossierUsage).toHaveBeenCalledWith('dossier-a', 'tenant-a');
+  });
+
+  it('does not bill when the intake cannot be saved', async () => {
+    mocks.withTenantContextBatch.mockRejectedValue(new Error('db down'));
+
+    const response = await POST(createRequest({
+      dossierId: 'dossier-a',
+      originalLang: 'fr',
+      answers: { q1: 'Situation décrite', q2: 'Aucun enfant' },
+    }));
+
+    expect(response.status).toBe(500);
+    expect(mocks.billDossierUsage).not.toHaveBeenCalled();
+  });
+
   it('stores the portal submission as a document requiring review', async () => {
-    mocks.withTenantContextBatch.mockImplementation(
-      async (
-        _tenantId: string,
-        operations: (client: { document: { create: (args: unknown) => Promise<unknown> } }) => Promise<unknown>[]
-      ) => Promise.all(operations({ document: { create: mocks.documentCreate } }))
-    );
+    mocks.withTenantContextBatch.mockImplementation(runBatch);
     const response = await POST(createRequest({
       dossierId: 'dossier-a',
       originalLang: 'fr',

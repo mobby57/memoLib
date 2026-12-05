@@ -1,4 +1,5 @@
 ﻿// @ts-nocheck
+'use client';
 import { useAuth } from '@clerk/nextjs';
 /**
  * Hook React — Feature Gate Client
@@ -14,7 +15,6 @@ import { useAuth } from '@clerk/nextjs';
  *   }
  */
 
-'use client';
 import { useSession } from '@/hooks/useSession';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';

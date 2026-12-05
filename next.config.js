@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(process.env.DOCKER_BUILD === '1' ? { output: 'standalone' } : {}),
   // On ignore le type check au build (on le fait séparément avec tsc)
   typescript: {
     ignoreBuildErrors: true,

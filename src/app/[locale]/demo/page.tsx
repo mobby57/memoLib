@@ -12,6 +12,7 @@ import {
   Compass,
   Sparkles,
   Loader2,
+  FileText,
 } from 'lucide-react';
 
 const DEMO_FEATURES = [
