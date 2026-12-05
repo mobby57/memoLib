@@ -8,7 +8,8 @@ import { prisma } from '@/lib/prisma';;
  */
 export async function POST(req: NextRequest) {
   const secret = req.headers.get('x-webhook-secret');
-  if (secret !== (process.env.INBOX_WEBHOOK_SECRET || 'inbox-secret')) {
+  const expected = process.env.INBOX_WEBHOOK_SECRET;
+  if (!expected || secret !== expected) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

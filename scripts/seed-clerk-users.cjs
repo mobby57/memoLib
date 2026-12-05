@@ -24,6 +24,15 @@ async function clerkFetch(method, endpoint, body) {
   return { ok: res.ok, status: res.status, data };
 }
 
+function requireEnv(name) {
+  const value = process.env[name];
+  if (!value) {
+    console.error(name + ' manquant : definissez-le dans votre environnement local (voir .env.example).');
+    process.exit(1);
+  }
+  return value;
+}
+
 async function createOrUpdateUser({ email, username, password, firstName, lastName, role }) {
   const search = await clerkFetch('GET', `/users?email_address=${encodeURIComponent(email)}`);
   let userId = search.ok && search.data.length > 0 ? search.data[0].id : null;
@@ -60,7 +69,7 @@ async function createOrUpdateUser({ email, username, password, firstName, lastNa
     {
       email: 'test+clerk_test@memolib.dev',
       username: 'maitre_dupont_demo',              // ✅ underscores au lieu de points
-      password: 'Mem0L!b_Secure_2026#Dupont',
+      password: requireEnv('E2E_LAWYER_PASSWORD'),
       firstName: 'Maître',
       lastName: 'Dupont',
       role: 'AVOCAT',
@@ -68,7 +77,7 @@ async function createOrUpdateUser({ email, username, password, firstName, lastNa
     {
       email: 'client-test+clerk_test@memolib.dev',
       username: 'client_test_demo',                // ✅ underscores
-      password: 'Mem0L!b_Secure_2026#Client',
+      password: requireEnv('E2E_CLIENT_PASSWORD'),
       firstName: 'Client',
       lastName: 'Test',
       role: 'CLIENT',

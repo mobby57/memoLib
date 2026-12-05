@@ -156,9 +156,9 @@ const PRICING = [
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-950">
+    <div className="min-h-screen bg-white dark:bg-brand-950">
       {/* Navigation */}
-      <nav className="fixed top-0 w-full bg-white/80 dark:bg-gray-950/80 backdrop-blur-md z-50 border-b border-gray-100 dark:border-gray-800">
+      <nav className="fixed top-0 w-full bg-white/90 dark:bg-brand-950/90 backdrop-blur-md z-50 border-b border-brand-100 dark:border-brand-700">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <span className="text-2xl">{'\u2696\uFE0F'}</span>
@@ -171,13 +171,13 @@ export default function LandingPage() {
             <Link href="/fr/demo" className="hidden md:inline hover:text-gray-900 dark:hover:text-white transition-colors">Démo</Link>
             <Link
               href="/fr/auth/login"
-              className="text-gray-700 dark:text-gray-200 hover:text-blue-600 transition-colors font-medium"
+              className="text-brand-800 dark:text-gray-200 hover:text-mint-700 dark:hover:text-mint-200 transition-colors font-medium"
             >
               Connexion
             </Link>
             <Link
               href="/fr/auth/register?plan=PILOT"
-              className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-lg transition-colors"
+              className="bg-brand-900 hover:bg-brand-700 text-white font-medium px-4 py-2 rounded-lg transition-colors"
             >
               Essai gratuit
             </Link>
@@ -188,7 +188,7 @@ export default function LandingPage() {
       {/* Hero */}
       <section className="pt-32 pb-20 px-6">
         <div className="max-w-5xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-4 py-1.5 rounded-full text-sm font-medium mb-8">
+          <div className="inline-flex items-center gap-2 bg-mint-100 dark:bg-brand-800 text-mint-800 dark:text-mint-200 px-4 py-1.5 rounded-full text-sm font-medium mb-8">
             <Zap className="w-4 h-4" />
             Le logiciel de gestion pour cabinets d&apos;avocats
           </div>
@@ -196,7 +196,7 @@ export default function LandingPage() {
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 dark:text-white mb-6 leading-tight">
             Gérez votre cabinet.
             <br />
-            <span className="text-blue-600">Concentrez-vous sur le droit.</span>
+            <span className="text-mint-700 dark:text-mint-200">Concentrez-vous sur le droit.</span>
           </h1>
 
           <p className="text-xl text-gray-600 dark:text-gray-300 mb-10 max-w-3xl mx-auto leading-relaxed">
@@ -207,7 +207,7 @@ export default function LandingPage() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
             <Link
               href="/fr/auth/register?plan=PILOT"
-              className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 px-8 rounded-xl transition-colors shadow-lg shadow-blue-600/25"
+              className="inline-flex items-center justify-center gap-2 bg-brand-900 hover:bg-brand-700 text-white font-semibold py-4 px-8 rounded-xl transition-colors shadow-lg shadow-brand-900/25"
             >
               Essai gratuit 14 jours
               <ArrowRight className="w-5 h-5" />
@@ -223,15 +223,15 @@ export default function LandingPage() {
 
           <div className="flex items-center justify-center gap-8 text-sm text-gray-500 dark:text-gray-400">
             <span className="flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-green-500" />
+              <CheckCircle className="w-4 h-4 text-mint-700 dark:text-mint-300" />
               Sans carte bancaire
             </span>
             <span className="flex items-center gap-1.5">
-              <Shield className="w-4 h-4 text-green-500" />
+              <Shield className="w-4 h-4 text-mint-700 dark:text-mint-300" />
               RGPD natif
             </span>
             <span className="flex items-center gap-1.5">
-              <Lock className="w-4 h-4 text-green-500" />
+              <Lock className="w-4 h-4 text-mint-700 dark:text-mint-300" />
               Chiffrement AES-256
             </span>
           </div>
@@ -299,7 +299,7 @@ export default function LandingPage() {
       </section>
 
       {/* Stats */}
-      <section className="py-16 px-6 bg-blue-600">
+      <section className="py-16 px-6 bg-brand-900">
         <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-white">
           {[
             { value: '75%', label: 'Temps économisé' },
@@ -355,7 +355,7 @@ export default function LandingPage() {
                 key={i}
                 className={`rounded-2xl p-8 ${
                   plan.highlighted
-                    ? 'bg-blue-600 text-white shadow-xl shadow-blue-600/25 scale-105'
+                    ? 'bg-brand-900 text-white shadow-xl shadow-brand-900/25 scale-105'
                     : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'
                 }`}
               >
@@ -375,7 +375,7 @@ export default function LandingPage() {
                 <ul className="space-y-3 mb-8">
                   {plan.features.map((f, j) => (
                     <li key={j} className="flex items-center gap-2 text-sm">
-                      <CheckCircle className={`w-4 h-4 flex-shrink-0 ${plan.highlighted ? 'text-blue-200' : 'text-green-500'}`} />
+                      <CheckCircle className={`w-4 h-4 flex-shrink-0 ${plan.highlighted ? 'text-mint-200' : 'text-mint-700 dark:text-mint-300'}`} />
                       {f}
                     </li>
                   ))}
@@ -384,8 +384,8 @@ export default function LandingPage() {
                   href={plan.href}
                   className={`block text-center py-3 px-6 rounded-xl font-semibold transition-colors ${
                     plan.highlighted
-                      ? 'bg-white text-blue-600 hover:bg-blue-50'
-                      : 'bg-blue-600 text-white hover:bg-blue-700'
+                      ? 'bg-mint-200 text-brand-900 hover:bg-mint-300'
+                      : 'bg-brand-900 text-white hover:bg-brand-700'
                   }`}
                 >
                   {plan.cta}
@@ -415,8 +415,8 @@ export default function LandingPage() {
               const Icon = item.icon;
               return (
                 <div key={i} className="flex flex-col items-center gap-3 p-6">
-                  <div className="w-14 h-14 bg-green-100 dark:bg-green-900/30 rounded-2xl flex items-center justify-center">
-                    <Icon className="w-7 h-7 text-green-700 dark:text-green-400" />
+                  <div className="w-14 h-14 bg-mint-100 dark:bg-brand-800 rounded-2xl flex items-center justify-center">
+                    <Icon className="w-7 h-7 text-mint-800 dark:text-mint-200" />
                   </div>
                   <span className="font-medium text-gray-900 dark:text-white text-sm">{item.label}</span>
                 </div>
@@ -427,7 +427,7 @@ export default function LandingPage() {
       </section>
 
       {/* CTA */}
-      <section className="py-20 px-6 bg-gray-900 dark:bg-gray-800">
+      <section className="py-20 px-6 bg-brand-900">
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-3xl font-bold text-white mb-4">
             Prêt à transformer votre cabinet ?
@@ -438,7 +438,7 @@ export default function LandingPage() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/auth/register?plan=PILOT"
-              className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 px-8 rounded-xl transition-colors"
+              className="inline-flex items-center justify-center gap-2 bg-mint-200 hover:bg-mint-300 text-brand-900 font-semibold py-4 px-8 rounded-xl transition-colors"
             >
               Démarrer l'essai gratuit
               <ArrowRight className="w-5 h-5" />

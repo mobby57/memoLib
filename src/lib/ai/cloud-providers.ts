@@ -8,6 +8,7 @@
  */
 
 import { logger } from '../logger';
+import { assertCloudAIAllowed, isCloudAIAllowed } from './egress-policy';
 
 // ============================================
 // TYPES
@@ -117,6 +118,7 @@ export class CloudAIClient {
    * Vérifier si au moins un provider cloud est disponible
    */
   async isAvailable(): Promise<boolean> {
+    if (!isCloudAIAllowed()) return false;
     return this.configs.size > 0 && this.preferredProvider !== null;
   }
 
@@ -238,6 +240,7 @@ export class CloudAIClient {
   }
 
   private async callOpenAICompatibleChat(config: CloudAIConfig, messages: Array<{ role: string; content: string }>): Promise<CloudAIResponse> {
+    assertCloudAIAllowed(config.provider);
     const response = await fetch(`${config.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -286,6 +289,7 @@ export class CloudAIClient {
       body.system = system;
     }
 
+    assertCloudAIAllowed(config.provider);
     const response = await fetch(`${config.baseUrl}/messages`, {
       method: 'POST',
       headers: {
@@ -310,6 +314,7 @@ export class CloudAIClient {
   }
 
   private async callOpenAIEmbeddings(config: CloudAIConfig, text: string): Promise<number[]> {
+    assertCloudAIAllowed(config.provider);
     const response = await fetch(`${config.baseUrl}/embeddings`, {
       method: 'POST',
       headers: {
@@ -332,6 +337,7 @@ export class CloudAIClient {
   }
 
   private async callMistralEmbeddings(config: CloudAIConfig, text: string): Promise<number[]> {
+    assertCloudAIAllowed(config.provider);
     const response = await fetch(`${config.baseUrl}/embeddings`, {
       method: 'POST',
       headers: {

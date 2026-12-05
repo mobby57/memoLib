@@ -10,6 +10,7 @@ import {
   SuggestedAction,
   UrgencyLevel,
 } from './types';
+import { assertCloudAIAllowed, isCloudAIAllowed } from '@/lib/ai/egress-policy';
 
 export class AIService {
   // Ollama (gratuit, local - tier 1)
@@ -42,7 +43,8 @@ export class AIService {
 
   private hasAiProvider(): boolean {
     const hasAzure = Boolean(this.azureEndpoint && this.azureApiKey && this.azureDeployment);
-    return Boolean(this.ollamaBaseUrl || hasAzure || this.openaiApiKey);
+    const cloudAllowed = isCloudAIAllowed();
+    return Boolean(this.ollamaBaseUrl || (cloudAllowed && (hasAzure || this.openaiApiKey)));
   }
 
   /**
@@ -457,6 +459,7 @@ export class AIService {
     const useAzure = this.azureEndpoint && this.azureApiKey && this.azureDeployment;
 
     if (useAzure) {
+      assertCloudAIAllowed('azure-openai');
       const base = this.azureEndpoint!.replace(/\/+$/, '');
       const url = `${base}/openai/deployments/${this.azureDeployment}/chat/completions?api-version=${this.azureApiVersion}`;
 
@@ -477,6 +480,7 @@ export class AIService {
     }
 
     // Tier 3: OpenAI public API (fallback)
+    assertCloudAIAllowed('openai');
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -499,6 +503,9 @@ export class AIService {
   async transcribeAudio(audioUrl: string): Promise<string> {
     if (!this.openaiApiKey) {
       return '[Transcription non disponible - clé API manquante]';
+    }
+    if (!isCloudAIAllowed()) {
+      return '[Transcription non disponible - IA cloud désactivée (mode local uniquement)]';
     }
 
     // Télécharger l'audio

@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { requireEnv } from './e2e-credentials';
 
 const LAWYER_EMAIL = 'test+clerk_test@memolib.dev';
-const LAWYER_PASSWORD = 'Mem0L!b_Secure_2026#Dupont';
+const LAWYER_PASSWORD = requireEnv('E2E_LAWYER_PASSWORD');
 const CLIENT_EMAIL = 'client-test+clerk_test@memolib.dev';
-const CLIENT_PASSWORD = 'Mem0L!b_Secure_2026#Client';
+const CLIENT_PASSWORD = requireEnv('E2E_CLIENT_PASSWORD');
 
 // Fonction de login robuste (gère multi-étapes + OTP + password)
 async function clerkLogin(page: any, email: string, password: string) {
@@ -96,7 +97,7 @@ test('Parcours GAFAM : Avocat invite Client + Upload chiffré', async ({ browser
     const input = lawyerPage.locator('input[readonly]');
     await expect(input).toBeVisible({ timeout: 5000 });
     inviteLink = await input.inputValue();
-    console.log(`\n🔗 Lien d'invitation : ${inviteLink}\n`);
+console.log("[OK] Lien d'invitation genere (" + inviteLink.length + " caracteres)");
   });
 
   const clientContext = await browser.newContext();

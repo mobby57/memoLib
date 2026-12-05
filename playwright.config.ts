@@ -1,3 +1,4 @@
+import { E2E_DATABASE_URL } from "./e2e/e2e-env";
 import { defineConfig, devices } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
@@ -17,8 +18,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: 2,
-  reporter: [['html', { open: 'never' }], ['list']],
+  reporter: [['html', { outputFolder: './playwright-results', open: 'never' }], ['list']],
   timeout: 120000,
+  outputFolder: './playwright-results',
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',
@@ -38,7 +40,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npx next dev --port ${PORT} --webpack`,
+    env: { DATABASE_URL: E2E_DATABASE_URL }, command: `npx next dev --port ${PORT} --webpack`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 300000,

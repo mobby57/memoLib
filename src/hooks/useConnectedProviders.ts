@@ -1,6 +1,6 @@
 ﻿// @ts-nocheck
-import { useAuth } from '@clerk/nextjs';
 'use client';
+import { useAuth } from '@clerk/nextjs';
 
 import { useCallback, useEffect, useState } from 'react';
 
@@ -18,7 +18,7 @@ export function useConnectedProviders() {
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!null) return;
+    if (!isLoaded || !isSignedIn) return;
 
     setLoading(true);
     setError(null);
@@ -32,7 +32,7 @@ export function useConnectedProviders() {
     } finally {
       setLoading(false);
     }
-  }, [null]);
+  }, [isLoaded, isSignedIn]);
 
   const revoke = useCallback(async (provider: string) => {
     try {

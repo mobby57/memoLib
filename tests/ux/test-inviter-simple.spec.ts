@@ -1,4 +1,5 @@
 ﻿import { test, expect } from '@playwright/test';
+import { requireEnv } from './e2e-credentials';
 
 async function loginWithClerk(page: any, email: string, password: string) {
   await page.goto('/fr/auth/login');
@@ -63,7 +64,7 @@ async function loginWithClerk(page: any, email: string, password: string) {
 test('Démo : Inviter en 3 champs', async ({ page }) => {
   test.setTimeout(90_000);
 
-  await loginWithClerk(page, 'test+clerk_test@memolib.dev', 'Mem0L!b_Secure_2026#Dupont');
+  await loginWithClerk(page, 'test+clerk_test@memolib.dev', requireEnv('E2E_LAWYER_PASSWORD'));
   console.log('✅ Connecté, URL actuelle:', page.url());
 
   // Si on n'est pas déjà sur la page d'invitation, on y va

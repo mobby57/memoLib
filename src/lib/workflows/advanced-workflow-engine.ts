@@ -1,4 +1,4 @@
-﻿// @ts-nocheck
+// @ts-nocheck
 /**
  *  MOTEUR DE WORKFLOW CONDITIONNEL AVANCe
  *
@@ -941,25 +941,24 @@ export class AdvancedWorkflowEngine {
   // ============================================
 
   private async sendEmail(params: Record<string, any>): Promise<any> {
-    logger.info(' Envoi email', { to: params.to, subject: params.subject });
-
-    try {
-      // Utiliser le service email Resend si disponible
-      const { Resend } = await import('resend');
-      const resend = new Resend(process.env.RESEND_API_KEY);
-
-      const result = await resend.emails.send({
-        from: params.from || process.env.EMAIL_FROM || 'noreply@memoLib.com',
-        to: params.to,
-        subject: params.subject,
-        html: params.html || params.body || params.content,
-      });
-
-      return { sent: true, to: params.to, id: result.data?.id };
-    } catch (error) {
-      logger.warn('Resend non disponible, email simulé', { error });
-      return { sent: false, simulated: true, to: params.to };
+    // Regle MemoLib : un workflow n'envoie jamais seul un email. Il le met en attente
+    // d'approbation d'un avocat (voir src/lib/email/outbound-approval.ts).
+    const tenantId = params.tenantId as string | undefined;
+    const to = Array.isArray(params.to) ? params.to[0] : params.to;
+    if (!tenantId || !to) {
+      logger.warn('Email workflow ignore : cabinet ou destinataire manquant');
+      return { sent: false, queued: false, reason: 'missing_tenant_or_recipient' };
     }
+
+    const { queueClientEmail } = await import('@/lib/email/outbound-approval');
+    const result = await queueClientEmail({
+      tenantId,
+      source: 'workflow/send_email',
+      to,
+      subject: params.subject || '(sans objet)',
+      html: params.html || params.body || params.content || '',
+    });
+    return { sent: false, queued: result.queued, duplicate: result.duplicate, approvalId: result.approvalId };
   }
 
   private async sendNotification(params: Record<string, any>): Promise<any> {

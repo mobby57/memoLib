@@ -12,7 +12,8 @@ export default defineConfig({
         globals: true,
         setupFiles: ['./src/test/clerk-mock.ts'],
         environment: 'node',
-        include: ['tests/**/*.test.ts', 'src/__tests__/**/*.test.{ts,tsx}'],
+        include: ['tests/**/*.test.ts', 'src/__tests__/**/*.test.{ts,tsx}',
+      'reporters/**/*.test.ts'],
         exclude: [
             // React hooks/components → vitest.components.config.ts (jsdom)
             'src/__tests__/hooks/**/*.test.tsx',

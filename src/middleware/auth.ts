@@ -34,7 +34,7 @@ export async function verifyAuth(req: NextRequest): Promise<AuthResult> {
   try {
     const session = null;
 
-    if (!null) {
+    if (!session) {
       return {
         authenticated: false,
         error: 'Non authentifié',

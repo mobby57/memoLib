@@ -17,6 +17,7 @@ import { cloudflareAI, CloudflareAI } from '../cloudflare/client';
 import { cloudAI, CloudAIClient, CLOUD_AI_COSTS, CloudProvider } from './cloud-providers';
 import { neonAI, NeonAIGatewayClient } from './neon-ai-gateway';
 import { logger } from '../logger';
+import { isCloudAIAllowed } from './egress-policy';
 import { 
   checkAICostBudget, 
   recordAIUsage, 
@@ -120,9 +121,12 @@ export class HybridAIClient {
   async generateWithCostControl(
     prompt: string, 
     tenantId: string,
-    systemPrompt?: string
+    systemPrompt?: string,
+    options?: { localOnly?: boolean }
   ): Promise<AIResponse> {
     const startTime = Date.now();
+    // Dossier confidentiel ou politique globale: aucun appel cloud pour cette requête.
+    const cloudAllowed = !options?.localOnly && isCloudAIAllowed();
     
     // 🔒 ÉTAPE SÉCURITÉ: Anonymiser le prompt AVANT tout envoi au LLM
     const { sanitizedText: safePrompt, redactedCount } = sanitizePromptForAI(prompt);
@@ -162,7 +166,7 @@ export class HybridAIClient {
     }
 
     // 🌐 ETAPE 2.5: Neon AI Gateway (si configuré — 1 token pour 42+ modèles)
-    if (await this.neon.isAvailable() && optimalProvider !== 'ollama') {
+    if (cloudAllowed && await this.neon.isAvailable() && optimalProvider !== 'ollama') {
       const budget = await checkAICostBudget(tenantId);
       if (budget.allowed) {
         try {
@@ -230,7 +234,7 @@ export class HybridAIClient {
     }
     
     // 🌐 ETAPE 3: Utiliser Cloud AI (OpenAI/Mistral/Anthropic) si budget OK
-    if (await this.cloud.isAvailable()) {
+    if (cloudAllowed && await this.cloud.isAvailable()) {
       const budget = await checkAICostBudget(tenantId);
       
       if (!budget.allowed) {
@@ -278,7 +282,7 @@ export class HybridAIClient {
     }
 
     // 🔄 ETAPE 4: Fallback legacy Cloudflare (si configuré)
-    if (await this.cloudflare.isAvailable()) {
+    if (cloudAllowed && await this.cloudflare.isAvailable()) {
       const budget = await checkAICostBudget(tenantId);
       
       if (!budget.allowed) {

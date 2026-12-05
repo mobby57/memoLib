@@ -1,12 +1,25 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { traceAsync, collectMetric } from '@/lib/monitoring';
+import { getServerSessionCompat } from '@/lib/auth/getServerSessionCompat';
 import { checkAICostLimit, recordAIUsage } from '@/lib/billing/cost-guard';
 
 export async function POST(request: NextRequest) {
   const startTime = performance.now();
   
   try {
-    const { message, tenantId, context } = await request.json();
+    const session = await getServerSessionCompat();
+    if (!session?.user) {
+      return NextResponse.json({ success: false, error: 'Non authentifie' }, { status: 401 });
+    }
+    const tenantId = session.user.tenantId as string | null;
+    if (!tenantId) {
+      return NextResponse.json({ success: false, error: 'Cabinet requis' }, { status: 403 });
+    }
+
+    const { message, context } = await request.json();
+    if (typeof message !== 'string' || !message.trim()) {
+      return NextResponse.json({ success: false, error: 'message requis' }, { status: 400 });
+    }
     
     // Vérifier la limite de coûts IA
     if (tenantId) {

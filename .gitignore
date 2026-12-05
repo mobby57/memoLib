@@ -1,4 +1,4 @@
-﻿# MemoLib - .gitignore
+# MemoLib - .gitignore
 
 ## === Archived code (not part of active codebase) ===
 _archive/
@@ -133,3 +133,57 @@ test-results/
 playwright-report/
 
 playwright.local.config.ts
+
+## === E2E Test Artifacts (NEVER COMMIT) ===
+playwright-results/
+playwright-results-metier/
+artifacts/e2e-proof/
+docker-maint/e2e-backup-*/
+docker-maint/**/*.sql
+
+## === Session & Checkpoint Files (LOCAL ONLY) ===
+.checkpoint-*.txt
+CHECKPOINT_*.md
+STAGE-*.md
+THIS-WEEK.md
+NEXT_STEPS_*.md
+SEED_*.md
+DIAGNOSTIQUE-*.md
+AUDIT-*.md
+*-RAPPORT-*.md
+*.diagnostic.md
+*-VERDICT.md
+check-e2e-users.js
+setup-e2e-clerk-user.js
+fix-e2e.ps1
+
+# Secrets / sessions (never track)
+.env.development
+.env.test
+.env.sentry-build-plugin
+cookie.txt
+render_cookie*.txt
+docker-maint/evidence-backup-*/
+
+# Rapports, dashboards et outils generes a la racine : jamais commites (revue manuelle)
+/AUTOMATED-READINESS-REPORT.md
+/CURRENT-STATE.md
+/HOW-TO-EVOLVE.md
+/PHASE-3-ANALYSE-METIER-COMPLETE.md
+/PHASE-4-ANALYSE-TEST-COMPLETE.md
+/READINESS_REPORT.md
+/RESUME-AUDIT-20-FINAL.md
+/SESSION-CHECKPOINT.md
+/VALIDATION-Q1-Q2-COMPLETE.md
+/VALIDATION-TOOLKIT-INDEX.md
+/VALIDATION-TOOLKIT-README.md
+/audit-dashboard.html
+/audit-quick.bat
+/audit-security-and-present.ps1
+/memolib-toolkit.ps1
+/quick-check.bat
+/readiness-assessment.json
+/validate-and-present.bat
+/validate-and-present.ps1
+# Sauvegardes de preuves et dossiers de maintenance locaux
+docker-maint/

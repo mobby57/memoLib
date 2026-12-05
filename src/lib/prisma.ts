@@ -68,8 +68,26 @@ type InteractiveTransactionRunner = <T>(
 export const prisma = globalForPrisma.prisma || new PrismaClient();
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
 
-export function getSystemPrisma() {
-  return prisma.$extends({});
+/**
+ * Client "systeme" pour les taches sans utilisateur : crons, webhooks (Stripe, Clerk, email entrant...).
+ *
+ * - Si SYSTEM_DATABASE_URL est defini, ouvre une connexion dediee avec ce role (memolib_system, BYPASSRLS),
+ *   ce qui permet de lire tous les cabinets sans contexte `app.current_tenant`.
+ * - Sinon, retombe sur le client habituel (DATABASE_URL) : aucun changement de comportement tant que la
+ *   variable n'est pas definie.
+ *
+ * Ne jamais l'utiliser depuis une route appelee par un utilisateur du cabinet : y utiliser getSecurePrisma()
+ * ou withTenantContext(), qui appliquent la RLS.
+ */
+const globalForSystemPrisma = global as unknown as { systemPrisma?: PrismaClient };
+
+export function getSystemPrisma(): PrismaClient {
+  const systemUrl = process.env.SYSTEM_DATABASE_URL?.trim();
+  if (!systemUrl) return prisma;
+  if (!globalForSystemPrisma.systemPrisma) {
+    globalForSystemPrisma.systemPrisma = new PrismaClient({ datasourceUrl: systemUrl });
+  }
+  return globalForSystemPrisma.systemPrisma;
 }
 
 // Client Prisma sécurisé par RLS (Row-Level Security)

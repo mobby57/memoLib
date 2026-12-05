@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
 
 vi.mock('@/lib/prisma', () => ({
   prisma: {
@@ -25,7 +26,7 @@ describe('POST /api/webhooks/email-inbound authentication', () => {
   });
 
   it('fails closed when the webhook secret is not configured', async () => {
-    const request = new Request('http://localhost/api/webhooks/email-inbound', {
+    const request = new NextRequest('http://localhost/api/webhooks/email-inbound', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -35,7 +36,7 @@ describe('POST /api/webhooks/email-inbound authentication', () => {
       }),
     });
 
-    const response = await POST(request as never);
+    const response = await POST(request);
 
     expect(response.status).toBe(503);
     expect(prisma.email.create).not.toHaveBeenCalled();
@@ -44,7 +45,7 @@ describe('POST /api/webhooks/email-inbound authentication', () => {
   it('rejects a missing or incorrect secret before parsing the message', async () => {
     vi.stubEnv('EMAIL_WEBHOOK_SECRET', 'configured-test-secret');
 
-    const request = new Request('http://localhost/api/webhooks/email-inbound', {
+    const request = new NextRequest('http://localhost/api/webhooks/email-inbound', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -54,7 +55,7 @@ describe('POST /api/webhooks/email-inbound authentication', () => {
       }),
     });
 
-    const response = await POST(request as never);
+    const response = await POST(request);
 
     expect(response.status).toBe(401);
     expect(prisma.email.create).not.toHaveBeenCalled();
