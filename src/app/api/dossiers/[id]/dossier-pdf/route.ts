@@ -44,7 +44,20 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       ? new Set(wanted.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 200))
       : null;
 
-    const dossier = await withTenantContextTransaction(tenantId, (tx) =>
+    // Type explicite : src/types/prisma.d.ts masque les types generes de Prisma,
+    // l'inference du helper transactionnel retombe donc sur `{}`.
+    type DossierPackRow = {
+      numero: string;
+      objet: string | null;
+      Client: { firstName: string; lastName: string } | null;
+      checklistItems: { label: string }[];
+      Document: {
+        id: string; originalName: string; filename: string; mimeType: string;
+        category: string | null; antivirusStatus: string | null; storageKey: string;
+      }[];
+    };
+
+    const dossier = await withTenantContextTransaction<DossierPackRow | null>(tenantId, (tx) =>
       tx.dossier.findFirst({
         where: { id: dossierId, tenantId },
         select: {
