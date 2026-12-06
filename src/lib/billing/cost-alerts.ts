@@ -2,7 +2,7 @@
  * Système d'alertes pour les dépassements de budget IA
  */
 
-import { prisma } from '@/lib/prisma';
+import { getSystemPrisma } from '@/lib/prisma';
 
 interface AlertConfig {
   warningThreshold: number; // 70%
@@ -38,7 +38,7 @@ export async function checkAllTenantsForAlerts(): Promise<CostAlert[]> {
 
   try {
     // Récupérer tous les tenants actifs avec leur plan
-    const tenants = await prisma.tenant.findMany({
+    const tenants = await getSystemPrisma().tenant.findMany({
       where: { status: 'active' },
       include: {
         plan: true,
@@ -103,11 +103,11 @@ async function getCurrentMonthCost(tenantId: string, month: number, year: number
     // Supporter les deux noms de modèles utilisés dans le repo/tests
     // Tests: prisma.aiUsage.aggregate avec `_sum.cost`
     // Prod:  prisma.aIUsageLog.aggregate avec `_sum.costEur`
-    const hasAiUsage = (prisma as any).aiUsage?.aggregate;
-    const hasAIUsageLog = (prisma as any).aIUsageLog?.aggregate;
+    const hasAiUsage = (getSystemPrisma() as any).aiUsage?.aggregate;
+    const hasAIUsageLog = (getSystemPrisma() as any).aIUsageLog?.aggregate;
 
     if (hasAiUsage) {
-      const result = await (prisma as any).aiUsage.aggregate({
+      const result = await (getSystemPrisma() as any).aiUsage.aggregate({
         where: {
           tenantId,
           createdAt: {
@@ -121,7 +121,7 @@ async function getCurrentMonthCost(tenantId: string, month: number, year: number
     }
 
     if (hasAIUsageLog) {
-      const result = await (prisma as any).aIUsageLog.aggregate({
+      const result = await (getSystemPrisma() as any).aIUsageLog.aggregate({
         where: {
           tenantId,
           createdAt: {

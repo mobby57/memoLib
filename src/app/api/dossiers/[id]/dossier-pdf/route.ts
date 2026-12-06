@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getServerSessionCompat } from '@/lib/auth/getServerSessionCompat';
-import { withTenantContext } from '@/lib/prisma';
+import { withTenantContextTransaction } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { readDocumentBytes } from '@/lib/security/document-storage';
 import { buildDossierPdfPack } from '@/lib/dossiers/pdf-pack';
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       ? new Set(wanted.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 200))
       : null;
 
-    const dossier = await withTenantContext(tenantId, (tx) =>
+    const dossier = await withTenantContextTransaction(tenantId, (tx) =>
       tx.dossier.findFirst({
         where: { id: dossierId, tenantId },
         select: {
@@ -100,7 +100,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     // Tracabilite : echec d'ecriture du journal = pas de PDF (le contenu est confidentiel).
-    await withTenantContext(tenantId, (tx) =>
+    await withTenantContextTransaction(tenantId, (tx) =>
       tx.auditLog.create({
         data: {
           id: randomUUID(),

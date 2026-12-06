@@ -28,6 +28,10 @@ jobs:
           fail-on-severity: high
           # Allow GPL-compatible licenses only (legal platform constraint)
           deny-licenses: GPL-2.0, GPL-3.0, AGPL-3.0
+          # Exception ciblee : TruffleHog (AGPL-3.0) est un outil de CI qui scanne le depot.
+          # Il n'est ni embarque dans MemoLib, ni distribue, ni expose comme service : l'AGPL ne s'applique
+          # pas a ce code. Toute autre dependance AGPL/GPL reste refusee.
+          allow-dependencies-licenses: 'pkg:githubactions/trufflesecurity/trufflehog'
           # Comment on the PR with a summary
           comment-summary-in-pr: always
           # Warn on packages with no license

@@ -1,5 +1,8 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';;
+import { getSystemPrisma } from '@/lib/prisma';
+
+// Tache systeme sans contexte tenant : client BYPASSRLS (SYSTEM_DATABASE_URL).
+const prisma = getSystemPrisma();
 
 /**
  * POST /api/webhooks/inbox

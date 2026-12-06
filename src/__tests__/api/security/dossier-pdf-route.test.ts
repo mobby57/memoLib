@@ -12,7 +12,7 @@ const tx = {
   auditLog: { create: vi.fn() },
 };
 vi.mock('@/lib/prisma', () => ({
-  withTenantContext: async (_tenantId: string, fn: (t: typeof tx) => unknown) => fn(tx),
+  withTenantContextTransaction: async (_tenantId: string, fn: (t: typeof tx) => unknown) => fn(tx),
 }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 
