@@ -130,14 +130,18 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
   );
   response.headers.set('X-DNS-Prefetch-Control', 'off');
 
+  // Hotes Clerk requis : https://clerk.com/docs/guides/secure/best-practices/csp-headers
+  // clerk.memolib.space = Frontend API de production ; Turnstile = anti-bot a l'inscription.
+  const clerkHosts = 'https://clerk.memolib.space https://clerk.com https://*.clerk.accounts.dev';
   const cspDirectives = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://vercel.live https://va.vercel-scripts.com https://clerk.com https://*.clerk.accounts.dev`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://vercel.live https://va.vercel-scripts.com ${clerkHosts} https://challenges.cloudflare.com https://*.protect.clerk.com`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https: blob:",
     "font-src 'self' data:",
-    "connect-src 'self' https://vercel.live https://*.sentry.io https://*.neon.tech https://*.azurewebsites.net https://*.twilio.com https://clerk.com https://*.clerk.accounts.dev wss://*.vercel.live",
-    "frame-src 'self' https://vercel.live https://clerk.com https://*.clerk.accounts.dev",
+    `connect-src 'self' https://vercel.live https://*.sentry.io https://*.neon.tech https://*.azurewebsites.net https://*.twilio.com ${clerkHosts} https://*.protect.clerk.com:* wss://*.vercel.live`,
+    `frame-src 'self' https://vercel.live ${clerkHosts} https://challenges.cloudflare.com https://*.protect.clerk.com`,
+    "worker-src 'self' blob:",
     "media-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
