@@ -98,18 +98,18 @@ export function Navigation() {
 
       {/* Sidebar */}
       <nav className={`
-        fixed left-0 top-0 h-screen bg-white dark:bg-brand-950 border-r border-gray-200 dark:border-brand-700
+        fixed left-0 top-0 h-screen bg-surface-white dark:bg-brand-950 border-r border-gray-200 dark:border-brand-700
         w-64 flex flex-col z-40 transition-transform duration-300 ease-in-out
         ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
         {/* Header */}
         <div className="p-6 border-b border-gray-200 dark:border-gray-700 shrink-0">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 bg-brand-900 dark:bg-mint-200 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 bg-brand-navy dark:bg-mint-200 rounded-lg flex items-center justify-center">
               <Shield className="w-5 h-5 text-white dark:text-brand-900" />
             </div>
             <div>
-              <h2 className="font-semibold text-gray-900 dark:text-white">memoLib</h2>
+              <h2 className="font-semibold text-brand-navy dark:text-white">memoLib</h2>
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 {user.role === 'SUPER_ADMIN' && 'Super Admin'}
                 {(user.role === 'ADMIN' || user.role === 'AVOCAT' || user.role === 'ASSOCIE' || user.role === 'COLLABORATEUR') && user.tenantName}
@@ -164,7 +164,7 @@ export function Navigation() {
                     href={lhref(item.href)}
                     className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                       active
-                        ? 'bg-mint-100 text-mint-800 dark:bg-brand-800 dark:text-mint-200'
+                        ? 'bg-brand-mint-light text-brand-navy dark:bg-brand-800 dark:text-mint-200'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
                     }`}
                   >
@@ -183,7 +183,7 @@ export function Navigation() {
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-gray-200 dark:border-brand-700 shrink-0 bg-white dark:bg-brand-950">
+        <div className="p-4 border-t border-gray-200 dark:border-brand-700 shrink-0 bg-surface-white dark:bg-brand-950">
           <Link
             href="/api/auth/signout"
             className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
