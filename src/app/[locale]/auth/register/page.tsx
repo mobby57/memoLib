@@ -19,7 +19,6 @@ import {
 import { Button } from '@/components/forms/Button';
 import { FormField, FormInput } from '@/components/forms/FormField';
 import {
-  FormPageLayout,
   FormCard,
   FormHeader,
   FormError,
@@ -215,7 +214,39 @@ export default function RegisterPage() {
   }
 
   return (
-    <FormPageLayout>
+    <div className="min-h-screen flex bg-white">
+      <aside className="hidden lg:flex lg:w-2/5 flex-col justify-between bg-[#0F172A] text-white p-12">
+        <div className="flex items-center gap-3">
+          <Scale size={32} className="text-[#10B981]" />
+          <span className="text-2xl font-bold">MemoLib</span>
+        </div>
+        <div>
+          <h2 className="text-4xl font-bold leading-tight mb-8">
+            {'La s\u00e9r\u00e9nit\u00e9 pour votre cabinet.'}
+          </h2>
+          <ul className="space-y-4 text-lg">
+            {[
+              'Isolation stricte des dossiers par cabinet',
+              'Conformit\u00e9 RGPD',
+              'Contr\u00f4le humain des d\u00e9cisions de l\u2019IA',
+            ].map(item => (
+              <li key={item} className="flex items-center gap-3">
+                <CheckCircle size={22} className="text-[#10B981] shrink-0" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-sm text-slate-400">
+          {'Con\u00e7u pour les avocats en droit des \u00e9trangers.'}
+        </p>
+      </aside>
+
+      <main className="w-full lg:w-3/5 flex flex-col items-center justify-center px-6 py-12">
+        <h1 className="text-3xl font-bold text-[#0F172A] mb-8 text-center">
+          {'Cr\u00e9ez votre espace cabinet'}
+        </h1>
+        <div className="w-full max-w-3xl">
       <FormCard>
         <FormHeader
           icon={<Scale size={32} />}
@@ -456,7 +487,7 @@ export default function RegisterPage() {
               <button
                 onClick={handleSubmit}
                 disabled={loading}
-                className="group bg-gradient-to-r from-green-600 to-emerald-600 text-white py-3 px-6 rounded-xl hover:from-green-700 hover:to-emerald-700 font-semibold transition-all shadow-lg hover:shadow-xl flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="group bg-[#10B981] hover:bg-[#059669] text-[#0F172A] py-3 px-6 rounded-xl font-semibold transition-all shadow-lg hover:shadow-xl flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? 'Inscription...' : "Finaliser l'inscription"}
                 <CheckCircle size={16} />
@@ -465,6 +496,8 @@ export default function RegisterPage() {
           </div>
         </div>
       </FormCard>
-    </FormPageLayout>
+        </div>
+      </main>
+    </div>
   );
 }
