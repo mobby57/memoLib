@@ -2,68 +2,28 @@
 
 import Link from 'next/link';
 import {
-  Mail, Brain, Scale, Shield, Clock, Users, Zap, ArrowRight,
-  CheckCircle, BarChart3, FileText, Bell, Calendar, Lock,
+  Mail, Shield, Users, Zap, ArrowRight,
+  CheckCircle, Bell, Lock,
   Globe, Star, ChevronRight
 } from 'lucide-react';
 
-const PAIN_POINTS = [
+const STEPS = [
   {
     icon: Mail,
-    title: '50+ emails/jour',
-    description: 'Tri manuel, classement, extraction des infos clients. Des heures perdues chaque jour.',
+    title: 'L\u2019email entre.',
+    description: 'L\u2019IA analyse la demande et cr\u00e9e le dossier.',
   },
   {
-    icon: Clock,
-    title: 'Délais OQTF ratés',
-    description: "48h pour contester, 15 jours pour un recours. Une échéance oubliée = un client expulsé.",
-  },
-  {
-    icon: FileText,
-    title: 'Dossiers éparpillés',
-    description: "Emails dans Gmail, notes sur papier, documents sur le bureau. Aucune vue d'ensemble.",
-  },
-];
-
-const FEATURES = [
-  {
-    icon: Mail,
-    title: 'Inbox intelligent',
-    description: "Vos emails clients triés, classés et analysés automatiquement. Extraction des coordonnées, détection d'urgence.",
-    color: 'blue',
-  },
-  {
-    icon: Brain,
-    title: 'IA spécialisée CESEDA',
-    description: "Calcul automatique des délais légaux, suggestions de procédure, analyse du dossier en temps réel.",
-    color: 'purple',
-  },
-  {
-    icon: Scale,
-    title: 'Workflow juridique',
-    description: "De la réception de l'email à la clôture du dossier. Statuts, priorités, échéances, tout est tracé.",
-    color: 'green',
+    icon: Users,
+    title: 'Le client est invit\u00e9.',
+    description: 'Il d\u00e9pose ses pi\u00e8ces sur un portail s\u00e9curis\u00e9.',
   },
   {
     icon: Bell,
-    title: 'Alertes échéances',
-    description: "Plus jamais un délai raté. Alertes automatiques pour OQTF, recours, audiences, rendez-vous préfecture.",
-    color: 'red',
-  },
-  {
-    icon: FileText,
-    title: 'Documents & preuves',
-    description: "Génération automatique de documents, horodatage légal, signatures électroniques eIDAS.",
-    color: 'amber',
-  },
-  {
-    icon: BarChart3,
-    title: 'Tableau de bord',
-    description: "Vue d'ensemble de votre cabinet : dossiers en cours, échéances, facturation, performance.",
-    color: 'indigo',
+    title: 'Le d\u00e9lai est s\u00e9curis\u00e9.',
+    description: 'Vous recevez des alertes jusqu\u2019au jour J.',
   },
 ];
-
 const TESTIMONIALS = [
   {
     quote: "Avant MemoLib, je passais 3h par jour à trier mes emails. Maintenant c'est 15 minutes.",
@@ -194,33 +154,30 @@ export default function LandingPage() {
           </div>
 
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 dark:text-white mb-6 leading-tight">
-            Gérez votre cabinet.
-            <br />
-            <span className="text-mint-700 dark:text-mint-200">Concentrez-vous sur le droit.</span>
+            Ne ratez plus jamais{' '}
+            <span className="text-mint-700 dark:text-mint-200">une OQTF.</span>
           </h1>
 
           <p className="text-xl text-gray-600 dark:text-gray-300 mb-10 max-w-3xl mx-auto leading-relaxed">
-            MemoLib automatise la gestion de votre cabinet : emails, dossiers, deadlines, documents et facturation.
-            L&apos;IA s&apos;occupe de l&apos;administratif, vous vous occupez de vos clients.
+            {'MemoLib automatise la collecte des pi\u00e8ces et le calcul de vos d\u00e9lais. Concentrez-vous sur le droit, on g\u00e8re l\u2019administratif.'}
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
             <Link
               href="/fr/auth/register?plan=PILOT"
-              className="inline-flex items-center justify-center gap-2 bg-brand-900 hover:bg-brand-700 text-white font-semibold py-4 px-8 rounded-xl transition-colors shadow-lg shadow-brand-900/25"
+              className="inline-flex items-center justify-center gap-2 bg-[#10B981] hover:bg-[#0E9F6E] text-brand-900 font-semibold py-4 px-8 rounded-xl transition-colors shadow-lg shadow-[#10B981]/30"
             >
-              Essai gratuit 14 jours
+              Essayer gratuitement
               <ArrowRight className="w-5 h-5" />
             </Link>
             <Link
               href="/demo/complete"
-              className="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-900 dark:text-white font-semibold py-4 px-8 rounded-xl transition-colors"
+              className="inline-flex items-center justify-center gap-2 bg-white hover:bg-gray-50 dark:bg-transparent dark:hover:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white font-semibold py-4 px-8 rounded-xl transition-colors"
             >
-              Voir la démo
+              {'Voir la d\u00e9mo'}
               <ChevronRight className="w-5 h-5" />
             </Link>
           </div>
-
           <div className="flex items-center justify-center gap-8 text-sm text-gray-500 dark:text-gray-400">
             <span className="flex items-center gap-1.5">
               <CheckCircle className="w-4 h-4 text-mint-700 dark:text-mint-300" />
@@ -238,66 +195,50 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Pain Points */}
-      <section className="py-20 px-6 bg-gray-50 dark:bg-gray-900">
+      {/* Product preview */}
+      <section className="pb-20 px-6">
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-3xl font-bold text-center text-gray-900 dark:text-white mb-4">
-            Vous perdez du temps chaque jour
+          <div className="rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl overflow-hidden bg-white dark:bg-gray-900">
+            <div className="flex items-center gap-2 px-4 py-3 bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+              <span className="w-3 h-3 rounded-full bg-gray-300 dark:bg-gray-600" />
+              <span className="w-3 h-3 rounded-full bg-gray-300 dark:bg-gray-600" />
+              <span className="w-3 h-3 rounded-full bg-gray-300 dark:bg-gray-600" />
+            </div>
+            <div
+              role="img"
+              aria-label={'Capture d\u2019\u00e9cran du tableau de bord MemoLib'}
+              className="aspect-video flex items-center justify-center bg-brand-50 dark:bg-brand-900 text-brand-800 dark:text-mint-200 text-sm"
+            >
+              {'Capture d\u2019\u00e9cran du tableau de bord (\u00e0 ajouter)'}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section id="fonctionnalites" className="py-20 px-6 bg-gray-50 dark:bg-gray-900">
+        <div className="max-w-5xl mx-auto">
+          <h2 className="text-3xl font-bold text-center text-gray-900 dark:text-white mb-12">
+            Comment &ccedil;a marche
           </h2>
-          <p className="text-center text-gray-600 dark:text-gray-300 mb-12 max-w-2xl mx-auto">
-            Les cabinets spécialisés en droit des étrangers font face à des défis uniques.
-          </p>
           <div className="grid md:grid-cols-3 gap-8">
-            {PAIN_POINTS.map((point, i) => {
-              const Icon = point.icon;
+            {STEPS.map((step, i) => {
+              const Icon = step.icon;
               return (
-                <div key={i} className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
-                  <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-xl flex items-center justify-center mb-4">
-                    <Icon className="w-6 h-6 text-red-600 dark:text-red-400" />
+                <div key={i} className="text-center">
+                  <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-[#10B981]/15 flex items-center justify-center">
+                    <Icon className="w-7 h-7 text-[#10B981]" />
                   </div>
-                  <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{point.title}</h3>
-                  <p className="text-gray-600 dark:text-gray-300">{point.description}</p>
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">
+                    {i + 1}. {step.title}
+                  </h3>
+                  <p className="text-gray-600 dark:text-gray-300">{step.description}</p>
                 </div>
               );
             })}
           </div>
         </div>
       </section>
-
-      {/* Features */}
-      <section id="fonctionnalites" className="py-20 px-6">
-        <div className="max-w-5xl mx-auto">
-          <h2 className="text-3xl font-bold text-center text-gray-900 dark:text-white mb-4">
-            Tout ce dont votre cabinet a besoin
-          </h2>
-          <p className="text-center text-gray-600 dark:text-gray-300 mb-12 max-w-2xl mx-auto">
-            Une plateforme complète, conçue par et pour les avocats en droit des étrangers.
-          </p>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {FEATURES.map((feature, i) => {
-              const Icon = feature.icon;
-              const colorMap: Record<string, string> = {
-                blue: 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400',
-                purple: 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400',
-                green: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400',
-                red: 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400',
-                amber: 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400',
-                indigo: 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400',
-              };
-              return (
-                <div key={i} className="p-6 rounded-2xl border border-gray-100 dark:border-gray-800 hover:border-gray-200 dark:hover:border-gray-700 transition-colors">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${colorMap[feature.color]}`}>
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{feature.title}</h3>
-                  <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed">{feature.description}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
       {/* Stats */}
       <section className="py-16 px-6 bg-brand-900">
         <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-white">
