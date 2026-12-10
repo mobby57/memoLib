@@ -1,4 +1,4 @@
-
+// @vitest-environment node
 import { NextRequest } from 'next/server';
 
 const hasRealDb =

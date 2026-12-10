@@ -20,6 +20,8 @@ export type DeadlineTrigger =
   | 'finInstruction';
 
 export interface Duration {
+  /** heures exactes (ex : 48 pour un délai de 48h) */
+  hours?: number;
   days?: number;
   weeks?: number;
   months?: number;
@@ -75,6 +77,10 @@ export interface ComputedDeadline {
   article?: string;
   criticality: 'info' | 'warning' | 'critical';
   daysRemaining: number;
+  /** heures restantes, négatif si l'échéance est dépassée */
+  hoursRemaining?: number;
+  /** true si l'échéance est dépassée */
+  overdue?: boolean;
 }
 
 export interface DossierDates {
