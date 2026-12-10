@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import { randomUUID } from 'node:crypto';
 import { logger } from '@/lib/logger';
 import { withTenantContext, withTenantContextTransaction } from '@/lib/prisma';
 
@@ -13,6 +14,7 @@ export const METER_EVENT_NAME = 'dossier_valide';
 
 export type BillDossierResult =
   | 'billed'
+  | 'credit-consumed'
   | 'already-billed'
   | 'not-ready'
   | 'not-configured'
@@ -32,6 +34,11 @@ function isDuplicateMeterEventError(error: unknown): boolean {
  *     Deux requêtes concurrentes ne peuvent pas toutes les deux passer.
  *  2. L'événement Stripe porte un `identifier` déterministe: Stripe rejette les doublons.
  *  3. Si l'envoi à Stripe échoue, la réservation est annulée pour permettre un nouvel essai.
+ *
+ * Crédits (désistement d'un client): dans la même transaction que la réservation, un crédit disponible du
+ * même cabinet est consommé (FOR UPDATE SKIP LOCKED : un crédit ne sert qu'à un seul dossier, même en
+ * concurrence). Dans ce cas aucun événement Stripe n'est envoyé et le journal reçoit CREDIT_CONSUMED.
+ * Sinon, après l'envoi réussi à Stripe, le journal reçoit BILLED.
  */
 export async function billDossierUsage(
   dossierId: string,
@@ -51,13 +58,33 @@ export async function billDossierUsage(
   }
 
   // Réservation atomique: le dossier doit appartenir au tenant, être complété par le client,
-  // et ne pas être déjà facturé.
+  // et ne pas être déjà facturé. Un crédit disponible est consommé dans la même transaction.
   const claimed = await withTenantContextTransaction(tenantId, async tx => {
     const { count } = await tx.dossier.updateMany({
       where: { id: dossierId, tenantId, billedAt: null, clientCompletedAt: { not: null } },
       data: { billedAt: new Date() },
     });
-    if (count === 1) return 'claimed' as const;
+    if (count === 1) {
+      const [credit] = await tx.$queryRaw<Array<{ id: string }>>`
+        UPDATE "BillingCredit"
+        SET "status" = 'CONSUMED', "consumedByDossierId" = ${dossierId}, "consumedAt" = ${new Date()}
+        WHERE "id" = (
+          SELECT "id" FROM "BillingCredit"
+          WHERE "tenantId" = ${tenantId}
+            AND "status" = 'AVAILABLE'
+            AND "sourceDossierId" <> ${dossierId}
+          ORDER BY "createdAt", "id"
+          LIMIT 1
+          FOR UPDATE SKIP LOCKED
+        )
+        RETURNING "id"`;
+      if (!credit) return 'claimed' as const;
+
+      await tx.$executeRaw`
+        INSERT INTO "BillingLedger" ("id", "tenantId", "event", "dossierId", "creditId")
+        VALUES (${randomUUID()}, ${tenantId}, 'CREDIT_CONSUMED', ${dossierId}, ${credit.id})`;
+      return 'credit-consumed' as const;
+    }
 
     const existing = await tx.dossier.findFirst({
       where: { id: dossierId, tenantId },
@@ -66,6 +93,10 @@ export async function billDossierUsage(
     return existing?.billedAt ? ('already-billed' as const) : ('not-ready' as const);
   });
 
+  if (claimed === 'credit-consumed') {
+    logger.info('[Billing] Dossier couvert par un crédit', { dossierId, tenantId });
+    return 'credit-consumed';
+  }
   if (claimed !== 'claimed') return claimed;
 
   try {
@@ -77,8 +108,6 @@ export async function billDossierUsage(
         value: '1',
       },
     });
-    logger.info('[Billing] Dossier facturé', { dossierId, tenantId });
-    return 'billed';
   } catch (error) {
     // Stripe rejette un identifier déjà utilisé: l'événement existe donc déjà, le dossier
     // est bien facturé. On conserve billedAt au lieu de libérer la réservation.
@@ -98,4 +127,22 @@ export async function billDossierUsage(
     });
     throw error;
   }
+
+  // Stripe a l'événement : le dossier est facturé quoi qu'il arrive au journal. Un échec d'écriture du
+  // journal est signalé mais ne libère pas la réservation (cela provoquerait une double facturation).
+  try {
+    await withTenantContext(tenantId, tx =>
+      tx.$executeRaw`
+        INSERT INTO "BillingLedger" ("id", "tenantId", "event", "dossierId")
+        VALUES (${randomUUID()}, ${tenantId}, 'BILLED', ${dossierId})`
+    );
+  } catch (ledgerError) {
+    logger.error('[Billing] Dossier facturé mais écriture du journal impossible', {
+      dossierId,
+      tenantId,
+      error: ledgerError instanceof Error ? ledgerError.message : 'UnknownError',
+    });
+  }
+  logger.info('[Billing] Dossier facturé', { dossierId, tenantId });
+  return 'billed';
 }

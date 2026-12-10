@@ -62,6 +62,16 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO memolib_app, memolib_system;
 
+-- Journal de facturation en ajout seul : aucun droit de modification ni de suppression, meme si le GRANT
+-- global ci-dessus vient de les accorder (la table n'existe qu'apres la migration 20261210120000_billing_credit_ledger).
+DO $$
+BEGIN
+  IF to_regclass('public."BillingLedger"') IS NOT NULL THEN
+    REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public."BillingLedger" FROM memolib_app, memolib_system;
+  END IF;
+END
+$$;
+
 -- Table technique de Prisma : jamais accessible a l'application.
 DO $$
 BEGIN
