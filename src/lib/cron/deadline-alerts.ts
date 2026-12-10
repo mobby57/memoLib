@@ -1,5 +1,9 @@
 import { prisma, withTenantContextTransaction } from '@/lib/prisma';
 import { randomUUID } from 'crypto';
+import { sendEmail, emailTemplates } from '@/lib/email/email-service';
+import { logger } from '@/lib/logger';
+
+type PendingEmail = { to: string; subject: string; html: string };
 
 const ACTIVE_STATUSES = ['PENDING', 'APPROACHING', 'URGENT', 'CRITICAL'] as const;
 const addDays = (d: Date, days: number) => new Date(d.getTime() + days * 24 * 60 * 60 * 1000);
@@ -8,6 +12,7 @@ export async function checkDeadlineAlerts() {
   const tenants = await prisma.tenant.findMany({ where: { status: 'active' }, select: { id: true } });
 
   for (const { id: tenantId } of tenants) {
+    const outbox: PendingEmail[] = [];
     await withTenantContextTransaction(tenantId, async (tx) => {
       const now = new Date();
       const j7 = addDays(now, 7);
@@ -18,15 +23,15 @@ export async function checkDeadlineAlerts() {
       const [deadlinesJ7, deadlinesJ3, deadlinesJ1, deadlinesOverdue, suspendedDeadlines] = await Promise.all([
         tx.legalDeadline.findMany({
           where: { ...baseWhere, alertJ7Sent: false, dueDate: { lte: j7, gt: j3 } },
-          include: { Dossier: { select: { numero: true, responsableId: true } } },
+          include: { Dossier: { select: { id: true, numero: true, typeDossier: true, clientNom: true, responsableId: true } } },
         }),
         tx.legalDeadline.findMany({
           where: { ...baseWhere, alertJ3Sent: false, dueDate: { lte: j3, gt: j1 } },
-          include: { Dossier: { select: { numero: true, responsableId: true } } },
+          include: { Dossier: { select: { id: true, numero: true, typeDossier: true, clientNom: true, responsableId: true } } },
         }),
         tx.legalDeadline.findMany({
           where: { ...baseWhere, alertJ1Sent: false, dueDate: { lte: j1, gte: now } },
-          include: { Dossier: { select: { numero: true, responsableId: true } } },
+          include: { Dossier: { select: { id: true, numero: true, typeDossier: true, clientNom: true, responsableId: true } } },
         }),
         tx.legalDeadline.findMany({
           where: { tenantId, status: { in: ACTIVE_STATUSES }, dueDate: { lt: now } },
@@ -38,18 +43,18 @@ export async function checkDeadlineAlerts() {
       ]);
 
       for (const dl of deadlinesJ7) {
-        await sendAlert(tx, dl, 'J-7', 'email');
+        await sendAlert(tx, dl, 'J-7', 'email', outbox);
         await tx.legalDeadline.update({ where: { id: dl.id }, data: { alertJ7Sent: true, status: 'APPROACHING' } });
       }
 
       for (const dl of deadlinesJ3) {
-        await sendAlert(tx, dl, 'J-3', 'email');
+        await sendAlert(tx, dl, 'J-3', 'email', outbox);
         await notifyInApp(tx, dl, 'J-3');
         await tx.legalDeadline.update({ where: { id: dl.id }, data: { alertJ3Sent: true, status: 'URGENT' } });
       }
 
       for (const dl of deadlinesJ1) {
-        await sendAlert(tx, dl, 'J-1', 'email');
+        await sendAlert(tx, dl, 'J-1', 'email', outbox);
         await sendAlert(tx, dl, 'J-1', 'sms');
         await notifyInApp(tx, dl, 'J-1');
         await tx.legalDeadline.update({ where: { id: dl.id }, data: { alertJ1Sent: true, alertSmsSent: true, status: 'CRITICAL' } });
@@ -59,10 +64,22 @@ export async function checkDeadlineAlerts() {
         await tx.legalDeadline.update({ where: { id: dl.id }, data: { status: 'OVERDUE' } });
       }
     });
+
+    // Envoi des emails apres la transaction (appels reseau hors transaction)
+    for (const mail of outbox) {
+      try {
+        const result = await sendEmail(mail);
+        if (!result.success) {
+          logger.error('Echec envoi email alerte echeance', undefined, { tenantId, error: result.error });
+        }
+      } catch (error) {
+        logger.error('Erreur envoi email alerte echeance', error instanceof Error ? error : undefined, { tenantId });
+      }
+    }
   }
 }
 
-async function sendAlert(tx: any, deadline: any, alertType: string, channel: string) {
+async function sendAlert(tx: any, deadline: any, alertType: string, channel: string, outbox?: PendingEmail[]) {
   const recent = await tx.deadlineAlert.findFirst({
     where: {
       deadlineId: deadline.id,
@@ -83,6 +100,45 @@ async function sendAlert(tx: any, deadline: any, alertType: string, channel: str
       channel,
     },
   });
+
+  if (channel === 'email' && outbox) {
+    try {
+      const mail = await buildDeadlineEmail(tx, deadline, recipient);
+      if (mail) outbox.push(mail);
+    } catch (error) {
+      logger.error('Preparation email alerte echeance impossible', error instanceof Error ? error : undefined, {
+        deadlineId: deadline.id,
+      });
+    }
+  }
+}
+
+const HTML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escapeHtml = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+
+async function buildDeadlineEmail(tx: any, deadline: any, userId: string | undefined): Promise<PendingEmail | null> {
+  if (!userId) {
+    logger.error('Alerte echeance sans destinataire', undefined, { deadlineId: deadline.id });
+    return null;
+  }
+  const user = await tx.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (!user?.email) {
+    logger.error('Alerte echeance : email du destinataire introuvable', undefined, { deadlineId: deadline.id });
+    return null;
+  }
+  const dueDate = new Date(deadline.dueDate);
+  const joursRestants = Math.max(0, Math.ceil((dueDate.getTime() - Date.now()) / 86_400_000));
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://memolib.space';
+  const dossierId = deadline.Dossier?.id || deadline.dossierId || '';
+  const template = emailTemplates.deadlineAlert({
+    clientName: escapeHtml(deadline.Dossier?.clientNom || '-'),
+    dossierNumero: escapeHtml(deadline.Dossier?.numero || '-'),
+    dossierType: escapeHtml(deadline.Dossier?.typeDossier || '-'),
+    echeance: dueDate,
+    joursRestants,
+    lienDossier: `${appUrl}/fr/admin/dossiers/${encodeURIComponent(dossierId)}`,
+  });
+  return { to: user.email, subject: template.subject, html: template.html };
 }
 
 async function notifyInApp(tx: any, deadline: any, alertType: string) {

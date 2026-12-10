@@ -35,6 +35,10 @@ interface CreateDeadlineParams {
   clientId: string;
   typeDossier: string;
   caseSubType?: string;
+  /** valeur du formulaire : metadata.oqtf.type ('sans_delai' | '30_jours') */
+  oqtfType?: string;
+  /** stade de la procedure d'asile ('CNDA') */
+  stade?: string;
   notificationDate?: Date;
   createdBy: string;
 }
@@ -48,11 +52,21 @@ export async function createAutoDeadline(params: CreateDeadlineParams) {
   const procedureType = TYPE_TO_PROCEDURE[typeDossier];
   if (!procedureType) return null; // Type non reconnu, pas de deadline auto
 
-  const notificationDate = params.notificationDate || new Date();
+  // Sans date de notification, aucun calcul : partir de la date du jour donnerait
+  // une echeance trop tardive. Le dossier reste sans dateEcheance (signale par anti-oubli).
+  const notificationDate = params.notificationDate;
+  if (!notificationDate || isNaN(notificationDate.getTime())) return null;
 
   const metadata: Record<string, string> = {};
-  if (typeDossier === 'OQTF' && caseSubType === 'sans_delai') {
+  // OQTF et RECOURS_OQTF : meme regle
+  if (
+    procedureType === ProcedureType.OQTF &&
+    (caseSubType === 'sans_delai' || params.oqtfType === 'sans_delai')
+  ) {
     metadata.oqtfType = 'sans_delai';
+  }
+  if (procedureType === ProcedureType.ASILE && (caseSubType === 'CNDA' || params.stade === 'CNDA')) {
+    metadata.stade = 'CNDA';
   }
 
   const calc = calculateDeadline(procedureType, notificationDate, metadata);
@@ -77,8 +91,9 @@ export async function createAutoDeadline(params: CreateDeadlineParams) {
   });
 
   // Mettre à jour la dateEcheance du dossier
-  await prisma.dossier.update({
-    where: { id: dossierId },
+  // Ne pas ecraser une echeance deja saisie par l'avocat
+  await prisma.dossier.updateMany({
+    where: { id: dossierId, tenantId, dateEcheance: null },
     data: { dateEcheance: calc.deadlineDate },
   });
 
