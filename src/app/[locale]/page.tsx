@@ -195,26 +195,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Product preview */}
-      <section className="pb-20 px-6">
-        <div className="max-w-5xl mx-auto">
-          <div className="rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl overflow-hidden bg-white dark:bg-gray-900">
-            <div className="flex items-center gap-2 px-4 py-3 bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-              <span className="w-3 h-3 rounded-full bg-gray-300 dark:bg-gray-600" />
-              <span className="w-3 h-3 rounded-full bg-gray-300 dark:bg-gray-600" />
-              <span className="w-3 h-3 rounded-full bg-gray-300 dark:bg-gray-600" />
-            </div>
-            <div
-              role="img"
-              aria-label={'Capture d\u2019\u00e9cran du tableau de bord MemoLib'}
-              className="aspect-video flex items-center justify-center bg-brand-50 dark:bg-brand-900 text-brand-800 dark:text-mint-200 text-sm"
-            >
-              {'Capture d\u2019\u00e9cran du tableau de bord (\u00e0 ajouter)'}
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* How it works */}
       <section id="fonctionnalites" className="py-20 px-6 bg-gray-50 dark:bg-gray-900">
         <div className="max-w-5xl mx-auto">

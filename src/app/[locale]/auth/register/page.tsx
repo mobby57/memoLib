@@ -478,7 +478,7 @@ export default function RegisterPage() {
             {step < 3 ? (
               <button
                 onClick={nextStep}
-                className="group bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3 px-6 rounded-xl hover:from-blue-700 hover:to-indigo-700 font-semibold transition-all shadow-lg hover:shadow-xl flex items-center gap-2"
+                className="group bg-[#10B981] hover:bg-[#059669] text-[#0F172A] py-3 px-6 rounded-xl font-semibold transition-all shadow-lg hover:shadow-xl flex items-center gap-2"
               >
                 Continuer
                 <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
