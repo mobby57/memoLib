@@ -3,6 +3,7 @@
  * Appelé à la création d'un dossier pour calculer et persister les échéances.
  */
 
+import { randomUUID } from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { calculateDeadline } from '@/lib/cesda/deadlineEngine';
 import { ProcedureType } from '@/types/cesda';
@@ -75,6 +76,7 @@ export async function createAutoDeadline(params: CreateDeadlineParams) {
 
   const deadline = await prisma.legalDeadline.create({
     data: {
+      id: randomUUID(),
       tenantId,
       dossierId,
       clientId,
@@ -87,6 +89,7 @@ export async function createAutoDeadline(params: CreateDeadlineParams) {
       legalBasis: `CESEDA — ${procedureType}`,
       legalDays: calc.daysRemaining,
       createdBy,
+      updatedAt: new Date(),
     },
   });
 

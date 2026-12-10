@@ -103,3 +103,47 @@ describe('cron deadline-alerts : envoi email', () => {
     });
   });
 });
+
+describe('cron deadline-alerts : drapeau apres envoi', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    m.tx.deadlineAlert.findFirst.mockResolvedValue(null);
+    m.tx.user.findUnique.mockResolvedValue({ email: 'avocat@example.com' });
+  });
+
+  const flagCalls = () =>
+    m.tx.legalDeadline.update.mock.calls.filter((c: any[]) => c[0]?.data?.alertJ7Sent === true);
+
+  it('pose alertJ7Sent apres un envoi reussi, et pas avant', async () => {
+    queue([j7Deadline()]);
+    await checkDeadlineAlerts();
+    const calls = flagCalls();
+    expect(calls).toHaveLength(1);
+    expect(calls[0][0]).toEqual({ where: { id: 'dl1' }, data: { alertJ7Sent: true } });
+    const flagIndex = m.tx.legalDeadline.update.mock.calls.findIndex((c: any[]) => c[0]?.data?.alertJ7Sent === true);
+    const flagOrder = m.tx.legalDeadline.update.mock.invocationCallOrder[flagIndex];
+    expect(m.sendEmail.mock.invocationCallOrder[0]).toBeLessThan(flagOrder);
+  });
+
+  it('ne pose pas le drapeau si l envoi echoue (nouvelle tentative au prochain passage)', async () => {
+    m.sendEmail.mockResolvedValueOnce({ success: false, error: 'smtp down' } as any);
+    queue([j7Deadline()]);
+    await checkDeadlineAlerts();
+    expect(flagCalls()).toHaveLength(0);
+  });
+
+  it('pose le drapeau tout de suite s il n y a pas de destinataire', async () => {
+    m.tx.user.findUnique.mockResolvedValue(null);
+    queue([j7Deadline()]);
+    await checkDeadlineAlerts();
+    expect(flagCalls()).toHaveLength(1);
+    expect(m.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('ne pose pas le drapeau si une tentative recente existe', async () => {
+    m.tx.deadlineAlert.findFirst.mockResolvedValue({ id: 'recent' });
+    queue([j7Deadline()]);
+    await checkDeadlineAlerts();
+    expect(flagCalls()).toHaveLength(0);
+  });
+});

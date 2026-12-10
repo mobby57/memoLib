@@ -62,3 +62,14 @@ describe('createAutoDeadline', () => {
     );
   });
 });
+
+describe('createAutoDeadline : champs requis par le schema Prisma', () => {
+  it('fournit id et updatedAt (pas de valeur par defaut dans le schema)', async () => {
+    create.mockClear();
+    await createAutoDeadline({ ...base, typeDossier: 'OQTF', notificationDate: new Date('2026-03-10T10:00:00Z') });
+    const data = create.mock.calls[0][0].data;
+    expect(typeof data.id).toBe('string');
+    expect(data.id.length).toBeGreaterThan(10);
+    expect(data.updatedAt).toBeInstanceOf(Date);
+  });
+});
