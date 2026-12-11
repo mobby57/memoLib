@@ -1,4 +1,5 @@
 ﻿// @ts-nocheck
+import { randomUUID } from 'node:crypto';
 import { cacheDelete, cacheInvalidatePattern, cacheThrough, TTL_TIERS } from '@/lib/cache';
 import { logger } from '@/lib/logger';
 import { prisma, withTenantContextTransaction } from '@/lib/prisma';
@@ -194,8 +195,11 @@ export async function POST(request: NextRequest) {
         });
         if (existing) return { conflict: true as const };
 
+        // Client.id n'a pas de valeur par defaut et Client.updatedAt n'est pas automatique dans le schema :
+        // sans eux, Prisma refusait la creation (le fichier est en @ts-nocheck, rien ne le signalait).
         const client = await tx.client.create({
           data: {
+            id: randomUUID(),
             tenantId: effectiveTenantId,
             firstName,
             lastName,
@@ -207,6 +211,7 @@ export async function POST(request: NextRequest) {
             dateOfBirth: parsedDate,
             nationality,
             civilite,
+            updatedAt: new Date(),
           },
         });
 

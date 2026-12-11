@@ -12,7 +12,9 @@ export const createClientSchema = z.object({
   ville: z.string().optional().nullable(),
   dateOfBirth: z.string().datetime().optional().nullable(),
   nationality: z.string().optional().nullable(),
-  civilite: z.enum(['M', 'Mme', 'Mlle']).optional(),
+  // Valeurs de l'ecran clients (M., Mme, Autre) et anciennes valeurs (M, Mlle) : le formulaire envoyait 'M.' ou
+  // 'Autre', refuses jusqu'ici (400), ce qui empechait de creer un client.
+  civilite: z.enum(['M.', 'Mme', 'Autre', 'M', 'Mlle']).optional(),
 });
 
 export const updateClientSchema = createClientSchema.partial();
