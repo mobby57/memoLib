@@ -4,10 +4,27 @@ import { logger } from '@/lib/logger';
 import { getSecurePrisma } from '@/lib/prisma';;
 import { readFile } from 'fs/promises';
 
+// Ancien portail client coupe (voir src/proxy.ts, FEATURE_CLIENT_PORTAL_LEGACY) : cette route ne verifie que le
+// role CLIENT, sans AccessGrant, et lit un chemin disque sans controle antivirus.
+function legacyPortalDisabled() {
+  const flag = process.env.FEATURE_CLIENT_PORTAL_LEGACY;
+  if (flag === 'true' || flag === '1') return null;
+  return NextResponse.json(
+    {
+      error: 'Feature not available',
+      code: 'FEATURE_DISABLED',
+      module: 'client-portal-legacy',
+    },
+    { status: 404 }
+  );
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const disabled = legacyPortalDisabled();
+  if (disabled) return disabled;
   const prisma = await getSecurePrisma();
   try {
     const session = await getServerSessionCompat();

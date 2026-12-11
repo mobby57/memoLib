@@ -3,7 +3,24 @@ import { getSecurePrisma } from '@/lib/prisma';;
 import { getServerSessionCompat } from '@/lib/auth/getServerSessionCompat';
 import { NextResponse } from 'next/server';
 
+// Ancien portail client coupe (voir src/proxy.ts, FEATURE_CLIENT_PORTAL_LEGACY) : cette route ne verifie que le
+// role CLIENT, sans AccessGrant. Coupee ici car un prefixe dans proxy.ts couperait aussi /documents/upload.
+function legacyPortalDisabled() {
+  const flag = process.env.FEATURE_CLIENT_PORTAL_LEGACY;
+  if (flag === 'true' || flag === '1') return null;
+  return NextResponse.json(
+    {
+      error: 'Feature not available',
+      code: 'FEATURE_DISABLED',
+      module: 'client-portal-legacy',
+    },
+    { status: 404 }
+  );
+}
+
 export async function GET() {
+  const disabled = legacyPortalDisabled();
+  if (disabled) return disabled;
   const prisma = await getSecurePrisma();
   try {
     const session = await getServerSessionCompat();

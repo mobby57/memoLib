@@ -34,6 +34,17 @@ const DISABLED_API_PREFIXES: { prefix: string; envKey: string; module: string }[
   { prefix: '/api/forms/submissions', envKey: 'FEATURE_FORMS_LEGACY', module: 'forms-legacy' },
   { prefix: '/api/admin/messages', envKey: 'FEATURE_MESSAGING', module: 'messaging' },
   { prefix: '/api/client/messages', envKey: 'FEATURE_MESSAGING', module: 'messaging' },
+  // Ancien portail client (pages /[locale]/client/*) : acces par simple role CLIENT, sans AccessGrant.
+  // Coupe : seul le parcours sur invitation (espace-client, /api/client/intake, /api/client/documents/upload)
+  // reste ouvert. /api/client/demandes permettait a un client de creer un dossier jamais facture.
+  // /api/client/documents et /api/client/[clientId]/dashboard sont coupees dans leurs routes (prefixe impossible).
+  { prefix: '/api/client/dossiers', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
+  { prefix: '/api/client/my-dossiers', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
+  { prefix: '/api/client/my-factures', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
+  { prefix: '/api/client/profil', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
+  { prefix: '/api/client/demandes', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
+  { prefix: '/api/client/ai-usage', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
+  { prefix: '/api/client/factures', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
   { prefix: '/api/admin/compliance/deletions', envKey: 'FEATURE_COMPLIANCE_REQUESTS', module: 'compliance-requests' },
   { prefix: '/api/admin/compliance/exports', envKey: 'FEATURE_COMPLIANCE_REQUESTS', module: 'compliance-requests' },
   { prefix: '/api/admin/costs', envKey: 'FEATURE_ADMIN_COSTS', module: 'admin-costs' },
