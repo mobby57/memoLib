@@ -1,8 +1,21 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
+import { timingSafeEqual } from 'node:crypto';
 import { getSystemPrisma } from '@/lib/prisma';
 
 // Tache systeme sans contexte tenant : client BYPASSRLS (SYSTEM_DATABASE_URL).
 const prisma = getSystemPrisma();
+
+/** Comparaison a temps constant (evite de deduire le secret par mesure du temps de reponse). */
+function safeEqual(a: string, b: string): boolean {
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ba.length === bb.length && timingSafeEqual(ba, bb);
+}
+
+/** Texte venant d'un e-mail : non fiable. Caracteres de controle retires, longueur limitee. */
+function sanitizeNote(value: string): string {
+  return String(value).replace(/[\u0000-\u001F\u007F]/g, ' ').slice(0, 150);
+}
 
 /**
  * POST /api/webhooks/inbox
@@ -12,7 +25,7 @@ const prisma = getSystemPrisma();
 export async function POST(req: NextRequest) {
   const secret = req.headers.get('x-webhook-secret');
   const expected = process.env.INBOX_WEBHOOK_SECRET;
-  if (!expected || secret !== expected) {
+  if (!expected || !secret || !safeEqual(secret, expected)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -32,34 +45,21 @@ export async function POST(req: NextRequest) {
   const matchedItem = matchDocumentToChecklist(subject, attachments, dossier.checklistItems);
 
   if (matchedItem) {
-    await prisma.dossierChecklistItem.update({
-      where: { id: matchedItem.id },
+    // Proposition seulement : le texte d'un e-mail (objet, noms de pieces jointes) ne prouve pas la reception
+    // d'une piece. Le statut et la progression ne changent pas ; l'avocat confirme apres avoir vu le fichier.
+    await prisma.dossierChecklistItem.updateMany({
+      where: { id: matchedItem.id, dossierId: dossier.id },
       data: {
-        status: 'received',
-        receivedAt: new Date(),
         receivedVia: 'email',
-        notes: `Recu de ${from} â€” ${subject}`,
+        notes: sanitizeNote(`A verifier : mail de ${from} - ${subject}`),
       },
-    });
-
-    // Recalculate progress
-    const allItems = await prisma.dossierChecklistItem.findMany({ where: { dossierId: dossier.id } });
-    const received = allItems.filter(i => i.status === 'received' || i.status === 'validated').length;
-    const requiredItems = allItems.filter(i => i.required);
-    const requiredReceived = requiredItems.filter(i => i.status === 'received' || i.status === 'validated').length;
-    const complete = requiredReceived === requiredItems.length;
-
-    await prisma.dossier.update({
-      where: { id: dossier.id },
-      data: { checklistReceived: received, checklistComplete: complete },
     });
 
     return NextResponse.json({
       success: true,
-      matched: matchedItem.label,
-      progress: `${received}/${allItems.length}`,
-      complete,
-      message: complete ? 'DOSSIER COMPLET' : `Piece recue: ${matchedItem.label}`,
+      matched: null,
+      suggestion: matchedItem.label,
+      message: `Piece suggeree : ${matchedItem.label}. A confirmer par l'avocat.`,
     });
   }
 

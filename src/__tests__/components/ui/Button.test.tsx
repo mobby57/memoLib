@@ -58,19 +58,19 @@ describe('Button Component', () => {
     it('devrait rendre la taille default par defaut', () => {
       render(<Button>Default Size</Button>);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('h-10');
+      expect(button).toHaveClass('px-[1em]');
     });
 
     it('devrait rendre la taille sm', () => {
       render(<Button size="sm">Small</Button>);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('h-9');
+      expect(button).toHaveClass('px-[0.75em]');
     });
 
     it('devrait rendre la taille lg', () => {
       render(<Button size="lg">Large</Button>);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('h-11');
+      expect(button).toHaveClass('px-[2em]');
     });
   });
 

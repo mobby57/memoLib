@@ -59,3 +59,15 @@ jobs:
         with:
           name: memolib-maturity-report
           path: reports/
+
+      # Document d'état factuel, en lecture seule. Publié comme artefact : la CI n'écrit pas dans le dépôt.
+      - name: Generate state report
+        if: always()
+        run: node scripts/state-report.js
+
+      - name: Upload state report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memolib-state
+          path: docs/STATE.md

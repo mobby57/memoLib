@@ -32,17 +32,25 @@ const blockers = [];
 // not silently treated as proof of correctness.
 domains.tests = scriptExists('test:ci') && commandOk('npm run test:ci') ? 100 : 0;
 domains.production = scriptExists('build') && commandOk('npm run build') ? 100 : 0;
-domains.security = firstPassing(['npm run test:security', 'npm run security:audit']) ? 100 :
-  (exists('.github/workflows/codeql.yml') || exists('.github/workflows/trivy.yml') || exists('.github/workflows/sast-semgrep.yml') ? 60 : 0);
+// Un domaine dont on n'a pas de contrôle exécutable est NON VÉRIFIÉ (null) : il ne rapporte aucun point.
+// L'existence d'un fichier ou d'un dossier n'est pas une preuve de qualité.
+const unverified = [];
+domains.security = firstPassing(['npm run test:security', 'npm run security:audit']) ? 100 : 0;
 domains.legal = firstPassing(['npm run test:legal', 'npm run test:deadlines', 'npm run test:legal-deadlines']) ? 100 : 0;
 domains.email = firstPassing(['npm run email:test', 'npm run email:test:demo']) ? 100 : 0;
-domains.documents = exists('prisma/schema.prisma') ? 70 : 0;
-domains.ai = exists('src') && (exists('src/lib/ai') || exists('src/app/api')) ? 60 : 0;
-domains.functional = exists('src') && exists('prisma/schema.prisma') ? 80 : 0;
+for (const key of ['documents', 'ai', 'functional']) {
+  domains[key] = null;
+  unverified.push(key);
+}
 
 if (domains.production < 100) blockers.push('production-build');
 if (domains.tests < 100) blockers.push('critical-e2e');
 if (domains.legal < 100) blockers.push('legal-deadlines');
+
+// Blocage cross-tenant : exige un script npm d'isolation entre cabinets qui s'exécute avec succès.
+// Tant qu'il n'existe pas ou qu'il échoue, le verdict ne peut pas dépasser NO-GO.
+const tenantScript = ['test:tenant-isolation', 'test:isolation', 'test:rls'].find(scriptExists);
+if (!tenantScript || !commandOk(`npm run ${tenantScript}`)) blockers.push('cross-tenant');
 
 const score = Object.entries(config.weights).reduce((sum, [key, weight]) => sum + (domains[key] || 0) * weight, 0) / 1000;
 const level = Math.round(score * 10) / 10;
@@ -75,13 +83,15 @@ function eta(target) {
   return `~${((target - level) / velocity).toFixed(1)} jours`;
 }
 
-const pilot = level >= config.thresholds.pilot && blockers.length === 0;
-const production = level >= config.thresholds.production && blockers.length === 0;
+// Aucun GO tant qu'un domaine est non vérifié ou qu'un blocage est actif.
+const clear = blockers.length === 0 && unverified.length === 0;
+const pilot = level >= config.thresholds.pilot && clear;
+const production = level >= config.thresholds.production && clear;
 const verdict = production ? 'GO PRODUCTION' : pilot ? 'GO PILOTE' : 'NO-GO';
-const report = { generatedAt: new Date().toISOString(), level, stage: stage(level), domains, blockers, eta: { mvp: eta(config.thresholds.mvp), pilot: eta(config.thresholds.pilot), production: eta(config.thresholds.production), mature: eta(config.thresholds.mature) }, verdict };
+const report = { generatedAt: new Date().toISOString(), level, stage: stage(level), domains, unverified, blockers, eta: { mvp: eta(config.thresholds.mvp), pilot: eta(config.thresholds.pilot), production: eta(config.thresholds.production), mature: eta(config.thresholds.mature) }, verdict };
 fs.writeFileSync(path.join(reports, 'maturity.json'), JSON.stringify(report, null, 2));
 
-const md = `# MemoLib — Maturity Report\n\n**${level}/10 — ${stage(level)}**\n\n## Domaines\n\n| Domaine | Score |\n|---|---:|\n${Object.entries(domains).map(([k,v]) => `| ${k} | ${v}% |`).join('\n')}\n\n## Blockers\n\n${blockers.length ? blockers.map(b => `- 🔴 ${b}`).join('\n') : '- 🟢 Aucun blocker détecté'}\n\n## ETA\n\n- MVP: ${eta(config.thresholds.mvp)}\n- Pilote: ${eta(config.thresholds.pilot)}\n- Production: ${eta(config.thresholds.production)}\n- Mature: ${eta(config.thresholds.mature)}\n\n## Verdict\n\n**${verdict}**\n`;
+const md = `# MemoLib — Maturity Report\n\n**${level}/10 — ${stage(level)}**\n\n## Domaines\n\n| Domaine | Score |\n|---|---:|\n${Object.entries(domains).map(([k,v]) => `| ${k} | ${v === null ? 'NON VÉRIFIÉ' : v + '%'} |`).join('\n')}\n\n## Blockers\n\n${blockers.length ? blockers.map(b => `- 🔴 ${b}`).join('\n') : '- 🟢 Aucun blocker détecté'}\n\n## ETA\n\n- MVP: ${eta(config.thresholds.mvp)}\n- Pilote: ${eta(config.thresholds.pilot)}\n- Production: ${eta(config.thresholds.production)}\n- Mature: ${eta(config.thresholds.mature)}\n\n## Verdict\n\n**${verdict}**\n`;
 fs.writeFileSync(path.join(reports, 'maturity.md'), md);
 console.log(md);
 if (process.env.CI === 'true' && blockers.length) process.exit(1);

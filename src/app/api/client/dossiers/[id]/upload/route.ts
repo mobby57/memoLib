@@ -15,6 +15,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   const user = session.user as any;
 
+  // Route reservee aux comptes clients : sans clientId, la condition de propriete ci-dessous serait ignoree par Prisma.
+  if (!user.clientId) {
+    return NextResponse.json({ error: 'Acces interdit : reserve aux clients' }, { status: 403 });
+  }
+
   const formData = await req.formData();
   const file = formData.get('file') as File;
   const checklistItemId = formData.get('checklistItemId') as string;
@@ -25,7 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   // Verifier que le dossier appartient au client
   const dossier = await prisma.dossier.findFirst({
-    where: { id, clientId: user.clientId || undefined },
+    where: { id, clientId: user.clientId },
   });
 
   if (!dossier) {
@@ -34,8 +39,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   // Si un item de checklist est specifie, le marquer comme recu
   if (checklistItemId) {
-    await prisma.dossierChecklistItem.update({
-      where: { id: checklistItemId },
+    // L'item doit appartenir au dossier verifie ci-dessus (et a son cabinet).
+    const updated = await prisma.dossierChecklistItem.updateMany({
+      where: { id: checklistItemId, dossierId: id, tenantId: dossier.tenantId },
       data: {
         status: 'received',
         receivedAt: new Date(),
@@ -43,6 +49,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         notes: `Fichier: ${file.name} (${(file.size / 1024).toFixed(0)} KB)`,
       },
     });
+
+    if (updated.count === 0) {
+      return NextResponse.json({ error: 'Piece introuvable pour ce dossier' }, { status: 404 });
+    }
 
     // Recalculer progression
     const allItems = await prisma.dossierChecklistItem.findMany({ where: { dossierId: id } });

@@ -4,6 +4,18 @@ import { getSecurePrisma } from '@/lib/prisma';;
 import { getChecklistForType, generateDossierInboxEmail } from '@/lib/dossier/checklist-templates';
 
 /**
+ * Les écritures sur la checklist (création, changement de statut d'une pièce) sont réservées au personnel
+ * du cabinet. Un compte client (clientId renseigné ou rôle CLIENT) ne doit pas pouvoir valider ses propres pièces.
+ */
+function isClientUser(user: { clientId?: unknown; role?: unknown }): boolean {
+  return Boolean(user.clientId) || String(user.role ?? '').toUpperCase() === 'CLIENT';
+}
+
+function forbiddenForClient() {
+  return NextResponse.json({ error: 'Acces interdit : reserve au personnel du cabinet' }, { status: 403 });
+}
+
+/**
  * GET /api/dossiers/[id]/checklist
  * Retourne la checklist du dossier avec statut de chaque piece
  */
@@ -47,6 +59,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const { id } = await params;
   const user = session.user as any;
+  if (isClientUser(user)) return forbiddenForClient();
 
   const dossier = await prisma.dossier.findFirst({
     where: { id, tenantId: user.tenantId },
@@ -106,6 +119,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const { id } = await params;
   const user = session.user as any;
+  if (isClientUser(user)) return forbiddenForClient();
   const { itemId, status, notes } = await req.json();
 
   if (!itemId || !['missing', 'received', 'validated', 'rejected'].includes(status)) {
