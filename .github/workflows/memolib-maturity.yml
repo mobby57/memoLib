@@ -22,6 +22,12 @@ jobs:
     name: Maturity / ETA
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/memolib_e2e
+      E2E_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/memolib_e2e
+      E2E_AUTH_BYPASS: '1'
+      NEXTAUTH_SECRET: ci-test-secret-not-for-production
+      NEXTAUTH_URL: http://localhost:3456
     services:
       postgres:
         image: postgres:16-alpine
@@ -63,11 +69,6 @@ jobs:
         run: node scripts/maturity-check.js
         env:
           CI: true
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/memolib_e2e
-          E2E_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/memolib_e2e
-          E2E_AUTH_BYPASS: '1'
-          NEXTAUTH_SECRET: ci-test-secret-not-for-production
-          NEXTAUTH_URL: http://localhost:3456
 
       - name: Publish report
         if: always()
