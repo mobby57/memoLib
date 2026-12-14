@@ -22,8 +22,8 @@ function redactOutput(value) {
     .sort((a, b) => b.length - a.length);
   for (const secret of sensitiveValues) output = output.split(secret).join('[REDACTED]');
   return output
-    .replace(/(Bearer\\s+)[A-Za-z0-9._~+\\/-]+=*/gi, '$1[REDACTED]')
-    .replace(/(sk_(?:live|test)_)[A-Za-z0-9]+/g, '$1[REDACTED]');
+    .replace(/Bearer\s+[A-Za-z0-9._~+\/=-]+/gi, 'Bearer [REDACTED]')
+    .replace(/sk_(?:live|test)_[A-Za-z0-9]+/g, '[REDACTED_STRIPE_KEY]');
 }
 
 function runCommand(id, command) {
@@ -42,10 +42,10 @@ function runCommand(id, command) {
     'EXIT_CODE: ' + (exitCode === null ? 'unavailable' : exitCode),
     result.error ? 'SPAWN_ERROR: ' + redactOutput(result.error.message) : '',
     '', '--- STDOUT ---', stdout, '', '--- STDERR ---', stderr, '',
-  ].join('\\n'));
+  ].join('\n'));
   const entry = {
     id, command, status, exitCode,
-    log: path.relative(root, logPath).replace(/\\\\/g, '/'),
+    log: path.relative(root, logPath).replace(/\\/g, '/'),
     spawnError: result.error ? redactOutput(result.error.message) : null,
   };
   commandResults.push(entry);
