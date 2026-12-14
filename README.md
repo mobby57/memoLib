@@ -1,355 +1,244 @@
-# 🚀 MemoLib - Plateforme Juridique Intelligente
+# MemoLib
 
-[![CI/CD Pipeline](https://github.com/mobby57/memoLib/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/mobby57/memoLib/actions/workflows/ci-cd.yml)
-[![Security — Semgrep](https://github.com/mobby57/memoLib/actions/workflows/sast-semgrep.yml/badge.svg)](https://github.com/mobby57/memoLib/actions/workflows/sast-semgrep.yml)
-[![Trivy Scan](https://github.com/mobby57/memoLib/actions/workflows/trivy.yml/badge.svg)](https://github.com/mobby57/memoLib/actions/workflows/trivy.yml)
-[![Tests](https://img.shields.io/badge/tests-4463_passing-brightgreen)](https://github.com/mobby57/memoLib/actions)
-[![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791)](https://www.postgresql.org/)
-[![Vercel](https://img.shields.io/badge/Vercel-deployed-black)](https://vercel.com/)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+**AI-assisted legal practice management for law firms and legal professionals.**
 
-## 🎯 Qu'est-ce que MemoLib ?
+MemoLib is designed to help a legal team manage the complete lifecycle of a client matter: from first contact and document intake to case follow-up, deadlines, communications, billing and an auditable history.
 
-**MemoLib** est une plateforme de gestion intelligente pour **cabinets d'avocats**. Elle automatise le workflow complet : réception d'emails, analyse IA, création de dossiers, gestion des deadlines, génération de documents, et conformité RGPD.
+It is a legal operations platform—not a general-purpose chatbot. AI is an assistance layer inside controlled workflows; lawyers remain responsible for legal decisions and sensitive external actions.
 
-### Pour qui ?
-
-- ⚖️ Cabinets d'avocats (1-50 avocats)
-- 📜 Notaires, huissiers, experts juridiques
-- 🏢 PME juridiques
+> **Project status:** This README distinguishes the product vision and target architecture from implementation evidence visible in the repository. A feature appearing in source code or a dependency list does not, by itself, prove that it is fully integrated, secure, deployed or production-ready.
 
 ---
 
-## ✨ Features principales
+## 1. Product vision
 
-### 🤖 IA Juridique
+MemoLib aims to provide one coherent workspace for a law firm to:
 
-- **Résumé automatique d'email** — Détecte client, urgence, type de dossier, deadline
-- **Brouillon de réponse** — Génère une réponse contextualisée au dossier
-- **Classification automatique** — OQTF, titre de séjour, asile, naturalisation...
-- **Recherche jurisprudence** — Interroge Légifrance (CESEDA, jurisprudence)
+- receive and qualify prospective-client requests;
+- manage clients, contacts and legal matters;
+- collect, classify, process and store case documents;
+- centralize email and relevant client communications;
+- organize tasks, procedural deadlines and reminders;
+- use AI to assist with document analysis, information extraction and drafting;
+- identify missing information and suggest next steps for human review;
+- provide clients with a controlled portal for permitted exchanges;
+- preserve case history, decisions, activity and audit evidence;
+- understand usage and allocate costs, including dossier-based billing.
 
-### 📧 Emails intelligents
+The product is intended to support legal professionals, initially with workflows relevant to French legal practice. Legal packs and jurisdiction-specific rules must remain configurable; the core product should not be hard-coded to a single legal system.
 
-- Webhook inbound (Gmail, Outlook, SendGrid)
-- Déduplication SHA256
-- Analyse IA automatique à la réception
-- **Email → Dossier en 1 clic** (le wow moment)
+## 2. Main product areas
 
-### 📁 Dossiers
+| Area | Intended capabilities |
+| --- | --- |
+| Client intake | Request capture, qualification, conflict-check support and onboarding |
+| Client and contact management | Client records, contacts, permissions and relationship history |
+| Matter management | Dossiers, status, assignment, priorities, events and timelines |
+| Document management | Secure upload, validation, classification, extraction, search and export |
+| Communications | Email intake, correspondence history, drafts and approved sending |
+| Tasks and deadlines | Task assignment, reminders, deadline extraction and lawyer validation |
+| AI assistance | Summaries, classification, extraction, missing-information detection and draft generation |
+| Client portal | Authenticated, matter-scoped document exchange and communication |
+| Reporting and audit | Activity history, operational reporting, traceability and usage |
+| Billing | Subscription management and configurable usage-based billing |
 
-- Workflow de statut complet
-- Timeline automatique (emails + documents + deadlines)
-- Attribution à des avocats
-- Tags, priorités, échéances
+The exact scope and readiness of each workflow must be checked against its implementation and tests. This table describes the product scope, not a blanket claim that every capability is production-ready.
 
-### 📄 Génération de documents
+## 3. Target architecture
 
-- 6 templates juridiques : accusé de réception, mise en demeure, recours gracieux, recours contentieux, convocation, attestation
-- Variables auto-remplies depuis le dossier
-- Édition + téléchargement
+### 3.1 Intended hosted architecture
 
-### ⏰ Délais légaux
+The current target architecture is based on the following services:
 
-- Alertes automatiques J-7, J-3, J-1
-- Widget dashboard avec code couleur
-- Détection IA des deadlines dans les emails
+| Layer | Target technology | Purpose |
+| --- | --- | --- |
+| Web application and API | Next.js, React, TypeScript | User workspace, client-facing surfaces and application APIs |
+| Real-time service | Dedicated WebSocket service | Live updates and collaboration |
+| Hosting | Railway.app | Application and service hosting; production region and topology must be confirmed |
+| Database | PostgreSQL, with Neon as the intended managed database option | Tenant-scoped application data and relational records |
+| Payments and usage | Stripe | Subscriptions and metered dossier usage |
+| AI inference | Mistral | AI-assisted analysis and document workflows |
+| Transactional email | Resend | System notifications and approved transactional messages |
+| Cache and ephemeral state | Upstash Redis | Rate limiting, caching and selected real-time/session use cases |
+| Observability | Sentry | Error and performance monitoring |
 
-### 🔐 Sécurité & Conformité
+This is the **target**, not a statement that all services are connected and operational in production. Railway configuration, service separation, data location, provider contracts, secrets, backups and recovery procedures require deployment-level verification.
 
-- RBAC 9 rôles (SUPER_ADMIN → CLIENT)
-- Multi-tenant par cabinet
-- RGPD : anonymisation, droit à l'oubli, audit trail chaîné (hash chain)
-- Rate limiting (Upstash Redis + fallback)
-- Brute force protection
-- Scan antivirus sur uploads (ClamAV + signatures)
+### 3.2 Deployment topology: decision to keep explicit
 
-### 🚀 Onboarding
+The repository contains more than one deployment direction, including Railway, Vercel, Render and Docker-related configuration. A separate architecture proposal also describes a local law-firm installation with a controlled outbound gateway and a hosted client portal.
 
-- Wizard interactif pour les nouveaux utilisateurs
-- Détection automatique de la progression
-- Guide pas-à-pas : client → email → dossier
+These models have materially different data-flow, availability, support and security implications. The intended production topology must be explicitly approved and documented before deployment automation or customer security claims are based on it.
 
----
+**Do not interpret the presence of a deployment file, provider SDK or environment variable as proof of a live production deployment.** Vercel configuration may remain in the repository; Vercel is not the target production host described in this README.
 
-## 🛠️ Stack Technique
+## 4. Security, confidentiality and privacy principles
 
-| Composant       | Technologie                                      |
-| --------------- | ------------------------------------------------ |
-| Frontend + API  | Next.js 16, React 19, TypeScript, Tailwind CSS   |
-| Base de données | PostgreSQL 17 (Neon serverless)                  |
-| ORM             | Prisma 5                                         |
-| Auth            | NextAuth (Credentials, Google, GitHub, Azure AD) |
-| IA              | Ollama (local) + fallback regex                  |
-| Email           | ImapFlow (IMAP), webhook inbound                 |
-| Paiements       | Stripe (subscriptions + usage)                   |
-| Monitoring      | Sentry (server + client + replay)                |
-| CI/CD           | GitHub Actions (8 workflows)                     |
-| Déploiement     | Vercel                                           |
+MemoLib is intended for workflows that may involve confidential legal and personal information. Security controls must be implemented, tested and reviewed across the full request and data lifecycle.
 
----
+- **Tenant isolation:** every tenant-scoped read and write must enforce the authenticated user's firm and matter permissions.
+- **Access control:** apply role-based and least-privilege authorization on both UI and server/API boundaries.
+- **Confidential documents:** validate file type and size, scan uploads, control access, and protect stored and transmitted content.
+- **Encryption:** use TLS in transit and appropriate encryption at rest; document key ownership, rotation, backup and recovery.
+- **Client portal isolation:** clients may access only explicitly authorized resources for their own matters. The portal must never expose an internal workspace, another client or another firm.
+- **AI data access and egress:** send only the minimum permitted information to an AI provider. Provider, purpose, retention, region and contractual terms must be reviewed.
+- **Human approval:** sensitive legal decisions, external communications and consequential actions require an authorized human decision.
+- **Auditability:** record relevant access and actions with actor, timestamp, resource and outcome; protect audit records against unauthorized alteration.
+- **Resilience:** define backup, restore, retention, incident response and business-continuity procedures.
+- **Privacy:** design for GDPR and applicable French data-protection requirements, including data minimization, purpose limitation and data-subject rights.
 
-## 🛡️ Engineering Excellence
+These are product requirements and engineering principles, not a certification or a claim that every control has already been independently verified. A security or compliance claim must be supported by current evidence.
 
-| Pratique              | Détail                                                           |
-| --------------------- | ---------------------------------------------------------------- |
-| **CI/CD**             | 8 workflows GitHub Actions (build, test, security, release)      |
-| **Quality Gate**      | Tests + type-check + lint bloquants (branch protection)          |
-| **Tests**             | 4463 tests (Jest 4384 + Vitest 79) — TypeScript 0 errors         |
-| **Security Scanning** | Semgrep SAST, Trivy (bloquant), TruffleHog secrets, CodeQL v4   |
-| **Environments**      | Preview → Staging → Production (Vercel native + Neon branches)   |
-| **Semantic Release**  | Versioning automatique + changelog                               |
-| **Dependency Review** | Dependabot + audit automatique                                   |
-| **Monitoring**        | Sentry (errors + performance + session replay)                   |
-| **RGPD**              | Audit trail chaîné (hash chain), anonymisation, droit à l'oubli  |
-| **Antivirus**         | Scan ClamAV sur chaque upload                                    |
-| **Rate Limiting**     | Upstash Redis + brute force protection                           |
-| **RBAC**              | 9 rôles, permissions granulaires, multi-tenant                   |
+## 5. AI governance
 
----
+AI is an assistant to the legal professional. It does not replace the lawyer's judgment or authority.
 
-## 📦 Installation
+The required workflow is:
 
-### Prérequis
+`Input → Analysis → Proposal → Evidence → Human approval → Authorized execution → Audit trail`
 
-- Node.js 20+ et npm
-- PostgreSQL (ou Neon serverless)
+AI may assist with:
 
-### Installation
+- extracting facts, dates, entities and document metadata;
+- classifying incoming requests and documents;
+- summarizing correspondence or case materials;
+- identifying potentially missing information;
+- suggesting relevant legal sources for professional verification;
+- drafting documents or replies for review.
 
-```powershell
+AI must not:
+
+- make a final legal decision on behalf of a lawyer;
+- autonomously send sensitive external communications;
+- submit or file a legal act without explicit authorization;
+- silently alter a validated matter record;
+- claim that a legal source, deadline or fact has been verified without evidence.
+
+Every consequential action must be attributable. An agent must not approve, validate or certify its own work. If evidence, authorization or provider status is missing or inconsistent, the workflow must fail closed.
+
+## 6. Commercial model
+
+The intended commercial model combines:
+
+1. **Setup or installation fees** for onboarding, configuration and integrations;
+2. **Recurring subscription** for access, maintenance and support;
+3. **Usage-based billing** for dossier-related consumption, subject to a clearly defined billable event.
+
+Plans, prices, included quotas, overages and the exact definition of a billable dossier are business decisions and must be documented separately. No price or usage rate is implied by this README.
+
+Billing events must be idempotent, traceable to a tenant and dossier, and reconciled with the payment provider. A dossier must not be billed twice because of retries, duplicate webhooks or repeated processing.
+
+## 7. Technology visible in the repository
+
+The dependency manifest and repository configuration show the following technologies or integrations are present in the codebase:
+
+- Next.js and React with TypeScript;
+- Prisma and PostgreSQL-related tooling, including Neon support;
+- Clerk-related authentication dependencies;
+- Stripe SDK and billing-related dependencies;
+- Resend and other email-related packages;
+- Upstash Redis and rate-limiting packages;
+- Sentry SDKs;
+- Socket.IO packages;
+- Ollama-related local AI workflows and regex fallback references in project documentation/code.
+
+Presence in the repository is not proof of active production use. The target architecture additionally names Railway, Mistral, Resend, Upstash and Neon; their actual environment configuration, integration coverage and production status must be verified independently.
+
+## 8. Current project status
+
+Use the following status vocabulary in project documentation and release communication:
+
+| Status | Meaning |
+| --- | --- |
+| **IMPLEMENTED** | Relevant code exists; scope and limitations are identified |
+| **CONFIGURED** | Configuration exists for a specific environment |
+| **VERIFIED** | A repeatable check or test has produced current evidence |
+| **IN PROGRESS** | Work is actively being developed |
+| **PLANNED** | Intended, but not yet implemented |
+| **NOT VERIFIED** | Evidence is missing, stale or insufficient |
+
+### Repository-level observations
+
+- The repository contains a Next.js application, Prisma tooling, tests and multiple deployment-related configuration files.
+- The package manifest includes dependencies for Stripe, Resend, Upstash, Sentry, Socket.IO, Clerk and AI-related integrations.
+- A Railway deployment configuration file is present.
+- The repository also contains legacy or alternative deployment references, including Vercel.
+- The existence of code, scripts, tests or configuration does not establish that a feature works end-to-end or is deployed for real users.
+
+### Not claimed by this README
+
+Unless supported by fresh, reproducible evidence, this README does **not** claim:
+
+- a production deployment or production availability;
+- active pilot firms, active lawyers or paying customers;
+- a fixed test count, passing build, zero TypeScript errors or a security certification;
+- independently verified tenant isolation or complete GDPR compliance;
+- a measured AI accuracy rate or a fixed AI cost per dossier;
+- that every listed integration is enabled in production.
+
+Release status should be supported by CI results, deployment records, security reviews, operational monitoring and documented acceptance evidence.
+
+## 9. Development
+
+### Prerequisites
+
+- Node.js version compatible with the repository's current toolchain;
+- npm;
+- PostgreSQL for local database workflows;
+- environment credentials only for the integrations being tested.
+
+### Local setup
+
+```bash
 git clone https://github.com/mobby57/memoLib.git
 cd memoLib
 npm install
 cp .env.example .env.local
-# Éditer .env.local avec vos valeurs
+```
+
+Add local development values to `.env.local`; never commit secrets. Then generate the Prisma client and apply the migrations appropriate to your local environment:
+
+```bash
 npx prisma generate
-npx prisma migrate deploy
+npx prisma migrate dev
 npm run dev
 ```
 
-**Accès :** http://localhost:3000
+The local application is normally available at `http://localhost:3000`. If the repository's current setup instructions or migration state differ, follow the relevant maintained documentation rather than forcing a database reset.
+
+### Useful checks
+
+The repository defines scripts for these checks:
+
+```bash
+npm run type-check
+npm run lint
+npm test
+npm run build
+```
+
+Run the checks relevant to the files changed. Record the exact command, environment, result and commit SHA. Do not report a check as passing unless it was run successfully against the proposed commit.
+
+## 10. Engineering and contribution principles
+
+1. Keep changes scoped, reviewable and traceable.
+2. Do not include secrets, real client data or confidential matter documents in source control, fixtures, logs or AI prompts.
+3. Enforce authorization on the server; hiding a UI control is not access control.
+4. Add tests for tenant boundaries, authorization, billing idempotency, document access and sensitive workflows.
+5. Treat database migrations and billing changes as high-risk changes requiring explicit review.
+6. Keep production credentials and production state outside agent and routine CI access.
+7. Require independent review and human approval before sensitive execution or production changes.
+8. Document limitations and evidence; never replace a failed check with an unsupported success claim.
+
+## 11. Documentation and project links
+
+- [Technical documentation](docs/)
+- [GitHub Actions](https://github.com/mobby57/memoLib/actions)
+- [Issues and bug reports](https://github.com/mobby57/memoLib/issues)
+- [License](LICENSE)
+
+For architecture, security, deployment and operational decisions, the relevant technical document is the source of truth. Keep this README as the product and project entry point rather than duplicating detailed runbooks here.
 
 ---
 
-## 🧪 Tests
-
-### Tests unitaires + intégration (Vitest)
-
-```powershell
-npx vitest run
-```
-
-Couvre : RBAC, email adapter, deadlines, documents, facturation, Légifrance.
-
-### Tests E2E (Playwright)
-
-```powershell
-npx playwright test tests/e2e/main-flow.spec.ts
-```
-
-Couvre le flow complet :
-
-1. Login → Dashboard
-2. Résumé IA d'un email (vérifie urgence, type, client, deadline)
-3. Création dossier depuis email en 1 clic
-4. Génération de document juridique
-5. Brouillon de réponse IA
-6. Recherche jurisprudence
-7. Landing page + inscription beta
-
-### TypeScript check
-
-```powershell
-npx tsc --noEmit
-```
-
-### Tous les tests
-
-```powershell
-# Tests unitaires
-npx vitest run
-
-# Type check
-npx tsc --noEmit
-
-# E2E (nécessite l'app en cours d'exécution)
-npx playwright test
-```
-
----
-
-## 📊 API Endpoints principaux
-
-> 📖 **Documentation interactive (Swagger)** : http://localhost:5078/swagger
-
-### IA
-
-```
-POST /api/ai/summarize-email     # Résumé structuré d'un email
-POST /api/ai/draft-reply         # Brouillon de réponse contextualisé
-```
-
-### Dossiers
-
-```
-POST /api/emails/create-dossier  # Email → Dossier en 1 clic
-GET  /api/dossiers/timeline      # Timeline automatique d'un dossier
-```
-
-### Documents
-
-```
-POST /api/documents/generate     # Génération courrier juridique
-GET  /api/documents/generate     # Liste des templates disponibles
-POST /api/documents/upload       # Upload document sécurisé
-```
-
-### Jurisprudence
-
-```
-GET  /api/jurisprudence/search?q=OQTF  # Recherche Légifrance
-```
-
-### Webhooks
-
-```
-POST /api/webhooks/email-inbound  # Réception email (Gmail/Outlook/SendGrid)
-POST /api/webhooks/stripe         # Paiements Stripe
-```
-
-### Auth
-
-```
-POST /api/auth/[...nextauth]     # NextAuth (login, register, OAuth)
-GET  /api/onboarding/status      # Statut onboarding utilisateur
-```
-
-### Cron
-
-```
-GET /api/cron/deadline-alerts    # Alertes échéances (quotidien)
-GET /api/cron/cost-alerts        # Alertes coûts (quotidien)
-```
-
----
-
-## 📁 Structure du Projet
-
-```
-MemoLib/
-├── src/                      # App Next.js (pages + API routes)
-│   ├── app/                  # App Router (pages + API routes)
-│   ├── components/           # Composants React
-│   │   ├── emails/           # EmailAISummary, DraftReplyEditor
-│   │   ├── dossiers/         # DossierTimeline
-│   │   ├── documents/        # DocumentGenerator
-│   │   ├── dashboard/        # DeadlineAlerts
-│   │   ├── onboarding/       # OnboardingWizard
-│   │   └── forms/            # FormField, FormLayout, Button
-│   ├── lib/                  # Utilitaires, Prisma, auth, billing, IA
-│   └── hooks/                # React hooks (useAuth, useRealtime)
-├── prisma/                   # Schéma Prisma + migrations
-├── tests/                    # Tests (Vitest, Playwright)
-├── scripts/                  # Scripts utilitaires
-├── docs/                     # Documentation technique
-├── docker-compose.yml        # PostgreSQL (dev local)
-└── vercel.json               # Config Vercel (prod)
-```
-
----
-
-## ⚙️ Variables d'environnement
-
-```env
-# Base de données
-DATABASE_URL="postgresql://user:password@localhost:5432/memolib"
-
-# Auth
-NEXTAUTH_SECRET="votre-secret"
-NEXTAUTH_URL="http://localhost:3000"
-
-# IA (optionnel — fallback regex si absent)
-OLLAMA_URL="http://localhost:11434"
-OLLAMA_MODEL="llama3.2:latest"
-
-# Jurisprudence (optionnel — fallback local si absent)
-PISTE_CLIENT_ID=""
-PISTE_CLIENT_SECRET=""
-
-# Webhook email (optionnel)
-EMAIL_WEBHOOK_SECRET="votre-secret-webhook"
-
-# Stripe (optionnel)
-STRIPE_SECRET_KEY=""
-STRIPE_WEBHOOK_SECRET=""
-
-# Monitoring (optionnel)
-SENTRY_DSN=""
-
-# ClamAV antivirus (optionnel)
-CLAMAV_HOST="localhost"
-CLAMAV_PORT="3310"
-```
-
----
-
-## 🚀 Déploiement
-
-### Frontend → Vercel (automatique)
-
-Vercel déploie automatiquement via l'intégration GitHub native :
-- **Preview** : chaque PR
-- **Staging** : push sur `develop`
-- **Production** : push sur `main`
-
-### Migrations Prisma
-
-Les migrations sont exécutées automatiquement par le CI/CD lors d'un push sur `main`.
-
----
-
-## 📈 Roadmap
-
-### ✅ Livré
-
-- [x] Multi-tenant RBAC complet (9 rôles)
-- [x] Gestion dossiers + clients + emails
-- [x] IA : résumé email, brouillon réponse, classification
-- [x] Email → Dossier en 1 clic
-- [x] Timeline automatique
-- [x] Génération documents juridiques (6 templates)
-- [x] Recherche jurisprudence (Légifrance)
-- [x] Webhook email inbound (Gmail/Outlook/SendGrid)
-- [x] Facturation Stripe + usage billing
-- [x] Délais légaux avec alertes J-7/J-3/J-1
-- [x] Onboarding wizard
-- [x] Landing page beta
-- [x] Conformité RGPD + audit trail chaîné
-- [x] CI/CD (8 workflows GitHub Actions)
-- [x] Tests (Jest + Vitest + Playwright)
-
-### 🚧 En cours
-
-- [ ] Plugin Gmail / Outlook natif
-- [ ] OCR avancé sur documents
-- [ ] Agents IA autonomes (suivi procédure)
-
-### 💡 Futur
-
-- [ ] Application mobile (React Native)
-- [ ] Marketplace d'intégrations
-- [ ] Transcription audio (audiences)
-- [ ] Collaboration inter-cabinets
-
----
-
-## 📝 Licence
-
-MIT License
-
-## 📞 Support
-
-- 📚 Documentation : `docs/`
-- 🐛 Issues : [GitHub Issues](https://github.com/mobby57/memoLib/issues)
+**MemoLib — legal work, organized; AI assistance, under professional control.**
