@@ -81,6 +81,41 @@ test.describe("N4 - isolation entre clients (meme tenant Alpha)", () => {
     expect(res.status()).toBe(404);
   });
 
+  test("un client ne liste pas les documents du dossier d'un autre client (404)", async () => {
+    const res = await ctx.client1.get(
+      `/api/documents/upload?dossierId=${DOSSIER.alphaClient2}`
+    );
+    expect(res.status()).toBe(404);
+  });
+
+  test("un client ne peut pas déposer un document dans le dossier d'un autre client (404)", async () => {
+    const res = await ctx.client1.post("/api/documents/upload", {
+      multipart: {
+        dossierId: DOSSIER.alphaClient2,
+        file: {
+          name: "cross-client-probe.txt",
+          mimeType: "text/plain",
+          buffer: Buffer.from("isolated test payload"),
+        },
+      },
+    });
+    expect(res.status()).toBe(404);
+  });
+
+  test("un avocat Alpha ne peut pas déposer un document dans le dossier de Beta (404)", async () => {
+    const res = await ctx.lawyerAlpha.post("/api/documents/upload", {
+      multipart: {
+        dossierId: DOSSIER.beta,
+        file: {
+          name: "cross-tenant-probe.txt",
+          mimeType: "text/plain",
+          buffer: Buffer.from("isolated test payload"),
+        },
+      },
+    });
+    expect(res.status()).toBe(404);
+  });
+
   test("un utilisateur sans clientId (avocat) ne lit pas un dossier via la route client", async () => {
     // Cible le filtre `clientId: user.clientId || undefined` : sans clientId,
     // la condition disparait. Attendu : refus (401/403/404), jamais 200.
