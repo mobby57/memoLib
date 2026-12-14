@@ -116,7 +116,7 @@ CREATE ROLE memolib_rls_matrix_test NOLOGIN NOSUPERUSER NOBYPASSRLS;
 GRANT USAGE ON SCHEMA public TO memolib_rls_matrix_test;
 GRANT SELECT ("id", "tenantId") ON public."User" TO memolib_rls_matrix_test;
 GRANT SELECT, INSERT, UPDATE, DELETE ON
-  "Client", "Dossier", "Email", "Document", "LegalDeadline", "Facture",
+  "Client", "Dossier", "DossierChecklistItem", "Email", "Document", "LegalDeadline", "Facture",
   "AuditLog", "Ecriture", "CompteComptable", "Journal",
   "MouvementBancaire", "DeclarationTVA", "MouvementCARPA",
   "Invitation", "AccessGrant", "LigneEcriture", "UserConsent"
@@ -285,7 +285,7 @@ BEGIN
      OR EXISTS (
        SELECT 1 FROM pg_class c
        WHERE c.oid = ANY (ARRAY[
-         '"Client"'::regclass, '"Dossier"'::regclass, '"Email"'::regclass,
+         '"Client"'::regclass, '"Dossier"'::regclass, '"DossierChecklistItem"'::regclass, '"Email"'::regclass,
          '"Document"'::regclass, '"LegalDeadline"'::regclass, '"Facture"'::regclass,
          '"AuditLog"'::regclass, '"Ecriture"'::regclass, '"CompteComptable"'::regclass,
          '"Journal"'::regclass, '"MouvementBancaire"'::regclass, '"DeclarationTVA"'::regclass,
