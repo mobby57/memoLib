@@ -8,7 +8,8 @@ import { normalizeEmail } from '@/lib/email-validator';
 import { sendEmail } from '@/lib/email/email-service';
 import { CHECKLIST_TEMPLATES, getChecklistForType } from '@/lib/dossier/checklist-templates';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { withTenantContext, withTenantContextBatch } from '@/lib/prisma';
+import { withTenantContextTransaction } from '@/lib/prisma';
+import { logger } from '@/lib/logger';
 
 const requestSchema = z.object({
   clientEmail: z.string().trim().email().max(254),
@@ -101,23 +102,18 @@ export async function POST(request: Request) {
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   const now = new Date();
   const tenantId = session.user.tenantId;
-  const client = await withTenantContext<{ id: string } | null>(tenantId, transaction =>
-    transaction.client.findUnique({
-      where: { tenantId_email: { tenantId, email } },
-      select: { id: true },
-    })
-  );
-  const clientId = client?.id ?? randomUUID();
   const dossierId = randomUUID();
   const invitationId = randomUUID();
 
   try {
-    await withTenantContextBatch(tenantId, transaction => [
-      transaction.client.upsert({
+    // Transaction interactive : le dossier reçoit l'id du client réellement créé ou trouvé
+    // par l'upsert, et non un id calculé avant la transaction (course entre deux invitations).
+    await withTenantContextTransaction(tenantId, async transaction => {
+      const client = await transaction.client.upsert({
         where: { tenantId_email: { tenantId, email } },
         update: {},
         create: {
-          id: clientId,
+          id: randomUUID(),
           email,
           firstName: 'En attente',
           lastName: 'En attente',
@@ -125,12 +121,12 @@ export async function POST(request: Request) {
           updatedAt: now,
         },
         select: { id: true },
-      }),
-      transaction.dossier.create({
+      });
+      await transaction.dossier.create({
         data: {
           id: dossierId,
           tenantId,
-          clientId,
+          clientId: client.id,
           responsableId: session.user.id,
           typeDossier,
           objet: parsedBody.data.objet || `Dossier ${typeLabel}`,
@@ -141,8 +137,8 @@ export async function POST(request: Request) {
           checklistComplete: false,
           updatedAt: now,
         },
-      }),
-      transaction.dossierChecklistItem.createMany({
+      });
+      await transaction.dossierChecklistItem.createMany({
         data: checklist.map((item, index) => ({
           id: randomUUID(),
           dossierId,
@@ -153,8 +149,8 @@ export async function POST(request: Request) {
           order: index,
           updatedAt: now,
         })),
-      }),
-      transaction.invitation.create({
+      });
+      await transaction.invitation.create({
         data: {
           id: invitationId,
           email,
@@ -164,8 +160,8 @@ export async function POST(request: Request) {
           tokenHash,
           expiresAt,
         },
-      }),
-    ]);
+      });
+    });
   } catch (error) {
     if (
       typeof error === 'object' &&
@@ -173,8 +169,13 @@ export async function POST(request: Request) {
       'code' in error &&
       error.code === 'P2002'
     ) {
+      // Aucune contrainte métier n'interdit deux invitations : un P2002 signale une collision
+      // d'unicité technique (client créé en parallèle, numéro ou jeton). On ne journalise ni
+      // l'e-mail ni le jeton, seulement les champs concernés.
+      const target = 'meta' in error ? (error.meta as { target?: unknown } | undefined)?.target : undefined;
+      logger.warn('quick-invite: conflit d’unicité à la création du dossier', { code: 'P2002', target });
       return NextResponse.json(
-        { error: 'Une invitation est déjà en cours pour cette adresse.' },
+        { error: 'La création du dossier a été interrompue par une opération simultanée. Réessayez.' },
         { status: 409 }
       );
     }
