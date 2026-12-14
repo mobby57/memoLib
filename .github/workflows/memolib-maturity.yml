@@ -21,7 +21,21 @@ jobs:
   maturity:
     name: Maturity / ETA
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: memolib_e2e
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,13 +54,20 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
+      - name: Prepare isolated E2E database
+        run: |
+          npx prisma db push --accept-data-loss --skip-generate
+          npx tsx prisma/seed-e2e.ts
+
       - name: Run maturity engine
         run: node scripts/maturity-check.js
         env:
           CI: true
-          DATABASE_URL: postgresql://test:test@localhost:5432/test
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/memolib_e2e
+          E2E_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/memolib_e2e
+          E2E_AUTH_BYPASS: '1'
           NEXTAUTH_SECRET: ci-test-secret-not-for-production
-          NEXTAUTH_URL: http://localhost:3000
+          NEXTAUTH_URL: http://localhost:3456
 
       - name: Publish report
         if: always()
