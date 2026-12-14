@@ -193,10 +193,17 @@ Release status should be supported by CI results, deployment records, security r
 git clone https://github.com/mobby57/memoLib.git
 cd memoLib
 npm install
+```powershell
+Copy-Item .env.example .env.local
+```
+
+On macOS or Linux:
+
+```bash
 cp .env.example .env.local
 ```
 
-Add local development values to `.env.local`; never commit secrets. Then generate the Prisma client and apply the migrations appropriate to your local environment:
+Add local development values to `.env.local`; never commit secrets. Then generate the Prisma client and apply the migrations to a **disposable or dedicated local development database**:
 
 ```bash
 npx prisma generate
@@ -232,7 +239,8 @@ Run the checks relevant to the files changed. Record the exact command, environm
 
 ## 11. Documentation and project links
 
-- [Technical documentation](docs/)
+- [Documentation index](docs/README.md)
+- [Technical documentation directory](docs/)
 - [GitHub Actions](https://github.com/mobby57/memoLib/actions)
 - [Issues and bug reports](https://github.com/mobby57/memoLib/issues)
 - [License](LICENSE)
