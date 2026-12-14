@@ -107,6 +107,7 @@ domains.email = emailCheck.status === 'PASSED' ? 100 : 0;
 for (const key of ['documents', 'ai', 'functional']) {
   domains[key] = null;
   unverified.push(key);
+  commandResults.push({ id: key, command: null, status: 'NOT_VERIFIED', exitCode: null, log: null });
 }
 
 if (productionBuild.status !== 'PASSED') blockers.push('production-build');
