@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { getServerSessionCompat } from '@/lib/auth/getServerSessionCompat';
 import { generateInvitationToken } from '@/lib/invitations';
 import { normalizeEmail } from '@/lib/email-validator';
+import { sendEmail } from '@/lib/email/email-service';
+import { CHECKLIST_TEMPLATES, getChecklistForType } from '@/lib/dossier/checklist-templates';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { withTenantContext, withTenantContextBatch } from '@/lib/prisma';
 
@@ -15,6 +17,40 @@ const requestSchema = z.object({
 });
 
 const allowedRoles = new Set(['ADMIN', 'AVOCAT', 'ASSOCIE', 'COLLABORATEUR', 'SECRETAIRE']);
+
+// Libellés affichés dans l'email. Les clés doivent correspondre à CHECKLIST_TEMPLATES.
+const DOSSIER_TYPE_LABELS: Record<string, string> = {
+  OQTF: 'Recours contre une OQTF (avec délai)',
+  OQTF_SANS_DELAI: 'Recours contre une OQTF sans délai',
+  ASILE: "Demande d'asile",
+  TITRE_SEJOUR: 'Titre de séjour',
+  NATURALISATION: 'Naturalisation',
+  REGROUPEMENT_FAMILIAL: 'Regroupement familial',
+  VISA: 'Visa',
+};
+
+function isKnownDossierType(typeDossier: string): boolean {
+  return Object.prototype.hasOwnProperty.call(CHECKLIST_TEMPLATES, typeDossier);
+}
+
+function buildInvitationEmail(typeLabel: string, inviteLink: string, expiresAt: Date) {
+  const expiry = expiresAt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return {
+    subject: 'Votre avocat vous invite à compléter votre dossier',
+    html: `<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"></head>
+<body style="font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: #1e293b; line-height: 1.6;">
+  <p>Bonjour,</p>
+  <p>Votre avocat a ouvert un dossier « ${typeLabel} » et vous invite à transmettre vos informations et vos pièces justificatives.</p>
+  <p><a href="${inviteLink}" style="display: inline-block; background: #2563eb; color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">Accéder à mon dossier</a></p>
+  <p>Ce lien est personnel et expire le ${expiry}. Ne le transmettez à personne.</p>
+  <p>Si vous n'attendiez pas ce message, ignorez-le.</p>
+</body>
+</html>`,
+    text: `Bonjour,\n\nVotre avocat a ouvert un dossier « ${typeLabel} » et vous invite à transmettre vos informations et vos pièces justificatives.\n\nAccéder à mon dossier : ${inviteLink}\n\nCe lien est personnel et expire le ${expiry}. Ne le transmettez à personne.\n\nSi vous n'attendiez pas ce message, ignorez-le.`,
+  };
+}
 
 export async function POST(request: Request) {
   const { userId } = await auth();
@@ -53,6 +89,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Données d’invitation invalides' }, { status: 400 });
   }
 
+  const typeDossier = parsedBody.data.typeDossier;
+  if (!isKnownDossierType(typeDossier)) {
+    return NextResponse.json({ error: 'Type de dossier inconnu' }, { status: 400 });
+  }
+  const typeLabel = DOSSIER_TYPE_LABELS[typeDossier] ?? typeDossier;
+  const checklist = getChecklistForType(typeDossier);
+
   const email = normalizeEmail(parsedBody.data.clientEmail);
   const { plainToken, tokenHash } = generateInvitationToken();
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -89,12 +132,27 @@ export async function POST(request: Request) {
           tenantId,
           clientId,
           responsableId: session.user.id,
-          typeDossier: parsedBody.data.typeDossier,
-          objet: parsedBody.data.objet || `Dossier ${parsedBody.data.typeDossier}`,
+          typeDossier,
+          objet: parsedBody.data.objet || `Dossier ${typeLabel}`,
           numero: `DOS-${randomUUID().slice(0, 12)}`,
           statut: 'en_attente_client',
+          checklistTotal: checklist.length,
+          checklistReceived: 0,
+          checklistComplete: false,
           updatedAt: now,
         },
+      }),
+      transaction.dossierChecklistItem.createMany({
+        data: checklist.map((item, index) => ({
+          id: randomUUID(),
+          dossierId,
+          tenantId,
+          label: item.label,
+          category: item.category,
+          required: item.required,
+          order: index,
+          updatedAt: now,
+        })),
       }),
       transaction.invitation.create({
         data: {
@@ -108,14 +166,6 @@ export async function POST(request: Request) {
         },
       }),
     ]);
-
-    return NextResponse.json({
-      success: true,
-      dossierId,
-      invitationId,
-      inviteLink: `${baseUrl}/fr/invitation/${plainToken}`,
-      expiresAt,
-    });
   } catch (error) {
     if (
       typeof error === 'object' &&
@@ -130,4 +180,21 @@ export async function POST(request: Request) {
     }
     throw error;
   }
+
+  const inviteLink = `${baseUrl}/fr/invitation/${plainToken}`;
+
+  // L'envoi a lieu après la transaction : un échec d'envoi ne doit pas annuler le dossier.
+  // Le lien reste renvoyé pour que l'avocat puisse le transmettre lui-même.
+  const message = buildInvitationEmail(typeLabel, inviteLink, expiresAt);
+  const sendResult = await sendEmail({ to: email, ...message });
+
+  return NextResponse.json({
+    success: true,
+    dossierId,
+    invitationId,
+    inviteLink,
+    expiresAt,
+    checklistItems: checklist.length,
+    emailSent: sendResult.success,
+  });
 }
