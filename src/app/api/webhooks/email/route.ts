@@ -1,9 +1,10 @@
 ﻿import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { PrismaClient } from '@prisma/client';
+import { getSystemPrisma } from '@/lib/prisma';
 import { calculerDateLimiteUniverselle } from '@/lib/ceseda-delais';
 
-const prisma = new PrismaClient();
+// Webhook sans contexte tenant : client systeme (SYSTEM_DATABASE_URL).
+const prisma = getSystemPrisma();
 
 export async function POST(req: Request) {
   // Echec ferme : EMAIL_WEBHOOK_SECRET obligatoire.

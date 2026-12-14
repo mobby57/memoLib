@@ -36,7 +36,9 @@ export function applyDuration(baseDate: Date, duration: Duration): Date {
   if (duration.days) {
     result.setUTCDate(result.getUTCDate() + duration.days);
   }
-
+  if (duration.hours) {
+    result.setTime(result.getTime() + duration.hours * 60 * 60 * 1000);
+  }
   return result;
 }
 
@@ -71,7 +73,8 @@ export function computeDeadlines(
 
     const dueDate = applyDuration(trigger, rule.duration);
     const diffMs = dueDate.getTime() - now.getTime();
-    const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24)) || 0;
+    const hoursRemaining = Math.floor(diffMs / (1000 * 60 * 60));
 
     results.push({
       id: rule.id,
@@ -83,6 +86,8 @@ export function computeDeadlines(
       article: rule.article,
       criticality: rule.criticality ?? 'warning',
       daysRemaining,
+      hoursRemaining,
+      overdue: diffMs < 0,
     });
   }
 
@@ -91,8 +96,18 @@ export function computeDeadlines(
 }
 
 /**
- * Retourne les échéances critiques (< 7 jours).
+ * Retourne les échéances dépassées ou à moins de 7 jours.
+ * Une échéance dépassée reste visible tant qu'elle existe.
  */
 export function getUrgentDeadlines(deadlines: ComputedDeadline[]): ComputedDeadline[] {
-  return deadlines.filter((d) => d.daysRemaining <= 7 && d.daysRemaining >= 0);
+  return deadlines.filter((d) => d.daysRemaining <= 7);
+}
+
+/**
+ * Liste les règles du pack dont la date de déclenchement manque.
+ * Sans cette date, computeDeadlines ne calcule pas l'échéance :
+ * l'interface doit le signaler au lieu de l'ignorer.
+ */
+export function findMissingTriggers(pack: LegalPack, dates: DossierDates): DeadlineRule[] {
+  return pack.deadlines.filter((rule) => !resolveTrigger(rule, dates));
 }

@@ -16,10 +16,19 @@ export interface OAuthStatePayload {
   provider: string;
 }
 
+/** Longueur minimale du secret de signature (256 bits encodes en texte). */
+const MIN_SECRET_LENGTH = 32;
+
+/**
+ * Secret dedie a la signature du state OAuth. Volontairement distinct de NEXTAUTH_SECRET
+ * (un secret = un usage) : absent ou trop court, le flux OAuth ne demarre pas.
+ */
 function secret(): string | null {
-  return process.env.OAUTH_STATE_SECRET || process.env.NEXTAUTH_SECRET || null;
+  const value = process.env.OAUTH_STATE_SECRET;
+  return value && value.length >= MIN_SECRET_LENGTH ? value : null;
 }
 
+/** Signature d'integrite (HMAC-SHA256) du state : donnees non secretes, cle serveur. Pas un hachage de mot de passe. */
 function sign(body: string, key: string): string {
   return crypto.createHmac('sha256', key).update(body).digest('base64url');
 }

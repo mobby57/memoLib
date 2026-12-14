@@ -8,9 +8,8 @@ const mocks = vi.hoisted(() => ({
   documentCreate: vi.fn(),
   dossierUpdateMany: vi.fn(),
   billDossierUsage: vi.fn(),
-  mkdir: vi.fn(),
-  unlink: vi.fn(),
-  writeFile: vi.fn(),
+  storeEncryptedDocument: vi.fn(),
+  deleteDocumentObject: vi.fn(),
   scanDocumentAsync: vi.fn(),
   loggerError: vi.fn(),
 }));
@@ -32,10 +31,11 @@ vi.mock('@/lib/logger', () => ({
 vi.mock('@/lib/billing/usage-billing-safe', () => ({
   billDossierUsage: mocks.billDossierUsage,
 }));
-vi.mock('node:fs/promises', () => ({
-  mkdir: mocks.mkdir,
-  unlink: mocks.unlink,
-  writeFile: mocks.writeFile,
+// Isole la route du coffre chiffre : ENCRYPTION_MASTER_KEY est absent en CI.
+vi.mock('@/lib/security/document-storage', () => ({
+  DocumentStorageUnavailableError: class DocumentStorageUnavailableError extends Error {},
+  storeEncryptedDocument: mocks.storeEncryptedDocument,
+  deleteDocumentObject: mocks.deleteDocumentObject,
 }));
 
 import { POST } from '@/app/api/client/intake/route';
@@ -75,9 +75,8 @@ describe('/api/client/intake', () => {
     mocks.documentCreate.mockResolvedValue({ id: 'document-id' });
     mocks.dossierUpdateMany.mockResolvedValue({ count: 1 });
     mocks.billDossierUsage.mockResolvedValue('billed');
-    mocks.mkdir.mockResolvedValue(undefined);
-    mocks.unlink.mockResolvedValue(undefined);
-    mocks.writeFile.mockResolvedValue(undefined);
+    mocks.storeEncryptedDocument.mockResolvedValue('tenant-a/client-intake/document-id.enc');
+    mocks.deleteDocumentObject.mockResolvedValue(undefined);
     mocks.scanDocumentAsync.mockResolvedValue(undefined);
   });
 
@@ -104,7 +103,7 @@ describe('/api/client/intake', () => {
 
     expect(response.status).toBe(403);
     expect(mocks.withTenantContextBatch).not.toHaveBeenCalled();
-    expect(mocks.writeFile).not.toHaveBeenCalled();
+    expect(mocks.storeEncryptedDocument).not.toHaveBeenCalled();
   });
 
   it('stores the form under the grant tenant and internal user ID', async () => {
@@ -127,7 +126,7 @@ describe('/api/client/intake', () => {
         category: 'client-intake',
       }),
     });
-    expect(mocks.writeFile).toHaveBeenCalledTimes(1);
+    expect(mocks.storeEncryptedDocument).toHaveBeenCalledTimes(1);
     expect(mocks.scanDocumentAsync).toHaveBeenCalledTimes(1);
   });
 
@@ -174,6 +173,6 @@ describe('/api/client/intake', () => {
     expect(mocks.documentCreate).toHaveBeenCalledWith({
       data: expect.objectContaining({ dossierId: 'dossier-a', category: 'client-intake' }),
     });
-    expect(mocks.writeFile).toHaveBeenCalledOnce();
+    expect(mocks.storeEncryptedDocument).toHaveBeenCalledOnce();
   });
 });

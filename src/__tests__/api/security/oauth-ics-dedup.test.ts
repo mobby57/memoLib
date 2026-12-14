@@ -22,7 +22,7 @@ const saved = { ...process.env };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  process.env.OAUTH_STATE_SECRET = 'test-secret-state';
+  process.env.OAUTH_STATE_SECRET = 'test-oauth-state-secret-0123456789abcdef';
   sessionMock.mockResolvedValue(lawyerA);
 });
 afterEach(() => {
@@ -63,6 +63,18 @@ describe('oauth-state', async () => {
     delete process.env.OAUTH_STATE_SECRET;
     delete process.env.NEXTAUTH_SECRET;
     expect(createOAuthState(ctx)).toBeNull();
+  });
+
+  it('ne retombe jamais sur NEXTAUTH_SECRET (un secret = un usage)', () => {
+    delete process.env.OAUTH_STATE_SECRET;
+    process.env.NEXTAUTH_SECRET = 'x'.repeat(64);
+    expect(createOAuthState(ctx)).toBeNull();
+  });
+
+  it('refuse un secret trop court (< 32 caracteres)', () => {
+    process.env.OAUTH_STATE_SECRET = 'trop-court';
+    expect(createOAuthState(ctx)).toBeNull();
+    expect(verifyOAuthState('a.b', ctx)).toBeNull();
   });
 });
 

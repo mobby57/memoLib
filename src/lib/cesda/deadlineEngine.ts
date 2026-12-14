@@ -132,8 +132,13 @@ export function addDays(date: Date, days: number): Date {
  * Ajoute des mois a une date
  */
 export function addMonths(date: Date, months: number): Date {
+  // Borne au dernier jour du mois cible : 31 dec + 2 mois = 28/29 fevr, et non 3 mars.
   const result = new Date(date)
+  const day = result.getDate()
+  result.setDate(1)
   result.setMonth(result.getMonth() + months)
+  const lastDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate()
+  result.setDate(Math.min(day, lastDay))
   return result
 }
 

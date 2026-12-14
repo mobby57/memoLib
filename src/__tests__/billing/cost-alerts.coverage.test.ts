@@ -6,16 +6,15 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 vi.mock('@/lib/prisma', () => {
-  return {
-    prisma: {
+  const prisma = {
       tenant: {
         findMany: vi.fn(),
       },
       aIUsageLog: {
         aggregate: vi.fn(),
       },
-    },
   };
+  return { prisma, getSystemPrisma: () => prisma };
 });
 
 import { prisma as mockPrismaImport } from '@/lib/prisma';

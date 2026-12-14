@@ -3,6 +3,7 @@ import typography from '@tailwindcss/typography';
 
 const config: Config = {
   content: [
+    './src/app/**/*.{ts,tsx}',
     './src/app/**/page.{ts,tsx}',
     './src/app/**/layout.{ts,tsx}',
     './src/app/**/loading.{ts,tsx}',
@@ -42,6 +43,11 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        'brand-navy': '#0F172A',
+        'brand-mint': '#10B981',
+        'brand-mint-light': '#ECFDF5',
+        'surface-white': '#FFFFFF',
+        'surface-muted': '#F8FAFC',
         brand: {
           50: '#f1f5f9',
           100: '#dce6ef',

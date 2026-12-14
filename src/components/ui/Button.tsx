@@ -21,9 +21,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
               variant === 'destructive',
           },
           {
-            'h-10 py-2 px-4': size === 'default',
-            'h-9 px-3 rounded-md': size === 'sm',
-            'h-11 px-8 rounded-md': size === 'lg',
+            'py-[0.5em] px-[1em]': size === 'default',
+            'py-[0.375em] px-[0.75em] rounded-md': size === 'sm',
+            'py-[0.625em] px-[2em] rounded-md': size === 'lg',
           },
           className
         )}

@@ -34,6 +34,17 @@ const DISABLED_API_PREFIXES: { prefix: string; envKey: string; module: string }[
   { prefix: '/api/forms/submissions', envKey: 'FEATURE_FORMS_LEGACY', module: 'forms-legacy' },
   { prefix: '/api/admin/messages', envKey: 'FEATURE_MESSAGING', module: 'messaging' },
   { prefix: '/api/client/messages', envKey: 'FEATURE_MESSAGING', module: 'messaging' },
+  // Ancien portail client (pages /[locale]/client/*) : acces par simple role CLIENT, sans AccessGrant.
+  // Coupe : seul le parcours sur invitation (espace-client, /api/client/intake, /api/client/documents/upload)
+  // reste ouvert. /api/client/demandes permettait a un client de creer un dossier jamais facture.
+  // /api/client/documents et /api/client/[clientId]/dashboard sont coupees dans leurs routes (prefixe impossible).
+  { prefix: '/api/client/dossiers', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
+  { prefix: '/api/client/my-dossiers', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
+  { prefix: '/api/client/my-factures', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
+  { prefix: '/api/client/profil', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
+  { prefix: '/api/client/demandes', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
+  { prefix: '/api/client/ai-usage', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
+  { prefix: '/api/client/factures', envKey: 'FEATURE_CLIENT_PORTAL_LEGACY', module: 'client-portal-legacy' },
   { prefix: '/api/admin/compliance/deletions', envKey: 'FEATURE_COMPLIANCE_REQUESTS', module: 'compliance-requests' },
   { prefix: '/api/admin/compliance/exports', envKey: 'FEATURE_COMPLIANCE_REQUESTS', module: 'compliance-requests' },
   { prefix: '/api/admin/costs', envKey: 'FEATURE_ADMIN_COSTS', module: 'admin-costs' },
@@ -130,14 +141,18 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
   );
   response.headers.set('X-DNS-Prefetch-Control', 'off');
 
+  // Hotes Clerk requis : https://clerk.com/docs/guides/secure/best-practices/csp-headers
+  // clerk.memolib.space = Frontend API de production ; Turnstile = anti-bot a l'inscription.
+  const clerkHosts = 'https://clerk.memolib.space https://clerk.com https://*.clerk.accounts.dev';
   const cspDirectives = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://vercel.live https://va.vercel-scripts.com https://clerk.com https://*.clerk.accounts.dev`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://vercel.live https://va.vercel-scripts.com ${clerkHosts} https://challenges.cloudflare.com https://*.protect.clerk.com`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https: blob:",
     "font-src 'self' data:",
-    "connect-src 'self' https://vercel.live https://*.sentry.io https://*.neon.tech https://*.azurewebsites.net https://*.twilio.com https://clerk.com https://*.clerk.accounts.dev wss://*.vercel.live",
-    "frame-src 'self' https://vercel.live https://clerk.com https://*.clerk.accounts.dev",
+    `connect-src 'self' https://vercel.live https://*.sentry.io https://*.neon.tech https://*.azurewebsites.net https://*.twilio.com ${clerkHosts} https://*.protect.clerk.com:* wss://*.vercel.live`,
+    `frame-src 'self' https://vercel.live ${clerkHosts} https://challenges.cloudflare.com https://*.protect.clerk.com`,
+    "worker-src 'self' blob:",
     "media-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

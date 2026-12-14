@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { PrismaClient } from '@prisma/client';
 import { validateQuery } from '@/lib/validation/request-validator';
 import { logger } from '@/lib/logger';
+import { createAutoDeadline } from '@/lib/services/deadline-auto.service';
 
 type TransactionClient = Omit<PrismaClient, '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'>;
 
@@ -71,6 +72,12 @@ function mapPrismaErrorToHttp(error: unknown): { status: number; message: string
   }
 
   return null;
+}
+
+function parseOptionalDate(value: unknown): Date | null {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  const parsed = new Date(value);
+  return isNaN(parsed.getTime()) ? null : parsed;
 }
 
 export async function GET(request: NextRequest) {
@@ -292,9 +299,37 @@ export async function POST(request: NextRequest) {
         clientNom,
         clientPrenom,
         clientAdresse,
+        dateEcheance: parseOptionalDate(d.dateEcheance),
         updatedAt: new Date(),
       },
     });
+
+    // Echeance legale automatique, uniquement si une date de notification est fournie
+    const meta = ((body as any)?.metadata ?? {}) as any;
+    const notificationDate = parseOptionalDate(
+      meta?.oqtf?.dateNotification ?? meta?.dateNotification ?? (body as any)?.dateNotification
+    );
+    let autoDeadline: any = null;
+    let autoDeadlineError = false;
+    try {
+      autoDeadline = await createAutoDeadline({
+        dossierId: dossier.id,
+        tenantId,
+        clientId,
+        typeDossier,
+        caseSubType: typeof (body as any)?.caseSubType === 'string' ? (body as any).caseSubType : undefined,
+        oqtfType: typeof meta?.oqtf?.type === 'string' ? meta.oqtf.type : undefined,
+        stade: typeof meta?.stade === 'string' ? meta.stade : undefined,
+        notificationDate: notificationDate ?? undefined,
+        createdBy: sessionUserId,
+      });
+    } catch (deadlineError) {
+      autoDeadlineError = true;
+      logger.error('Erreur creation echeance automatique', deadlineError instanceof Error ? deadlineError : undefined, {
+        route: '/api/dossiers',
+        dossierId: dossier.id,
+      });
+    }
 
     await cacheInvalidatePattern(`dossiers:${tenantId}:*`);
 
@@ -307,6 +342,8 @@ export async function POST(request: NextRequest) {
       dossier,
       id: dossier.id,
       dossierId: dossier.id,
+      autoDeadline: autoDeadline ? { id: autoDeadline.id, dueDate: autoDeadline.dueDate } : null,
+      autoDeadlineError,
     });
   } catch (error) {
     const mapped = mapPrismaErrorToHttp(error);

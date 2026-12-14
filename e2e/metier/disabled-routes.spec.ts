@@ -9,6 +9,19 @@ const DISABLED = [
   "/api/admin/messages/mark-read",
   "/api/client/messages",
   "/api/client/messages/mark-read",
+  // Ancien portail client (FEATURE_CLIENT_PORTAL_LEGACY)
+  "/api/client/dossiers",
+  "/api/client/dossiers/un-dossier",
+  "/api/client/my-dossiers",
+  "/api/client/my-factures",
+  "/api/client/profil",
+  "/api/client/profil/password",
+  "/api/client/demandes",
+  "/api/client/ai-usage",
+  "/api/client/factures/une-facture/download",
+  "/api/client/documents",
+  "/api/client/documents/un-document/download",
+  "/api/client/un-client/dashboard",
   "/api/admin/compliance/deletions",
   "/api/admin/compliance/exports",
   "/api/admin/costs",
@@ -33,3 +46,14 @@ test("/api/delais est retiree (410) et renvoie vers /api/legal-deadlines", async
   expect(res.status()).toBe(410);
   expect((await res.json()).replacement).toBe("/api/legal-deadlines");
 });
+
+// Parcours sur invitation (AccessGrant) : ne doit jamais etre coupe avec l'ancien portail.
+// Sans session, ces routes repondent 401, et surtout pas 404 FEATURE_DISABLED.
+for (const path of ["/api/client/intake", "/api/client/documents/upload"]) {
+  test(`${path} reste ouverte (pas FEATURE_DISABLED)`, async ({ request }) => {
+    const res = await request.post(path, { data: {} });
+    expect(res.status()).not.toBe(404);
+    const body = await res.json().catch(() => ({}));
+    expect(body.code).not.toBe("FEATURE_DISABLED");
+  });
+}

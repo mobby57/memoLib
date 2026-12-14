@@ -46,7 +46,8 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-        await prisma.$transaction(async tx => {
+        // Cast : le stub src/types/prisma.d.ts ne declare que la forme tableau de $transaction.
+        await (prisma as DbClient).$transaction(async (tx: DbClient) => {
             const db = tx as DbClient;
 
             await db.stripeWebhookEvent.create({

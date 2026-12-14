@@ -6,16 +6,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock Prisma
-vi.mock('@/lib/prisma', () => ({
-  prisma: {
+vi.mock('@/lib/prisma', () => {
+  const prisma = {
     tenant: {
       findMany: vi.fn().mockResolvedValue([]),
     },
     aiUsage: {
       aggregate: vi.fn().mockResolvedValue({ _sum: { costUSD: 0 } }),
     },
-  },
-}));
+  };
+  return { prisma, getSystemPrisma: () => prisma };
+});
 
 // NOTE: Mocks are pre-configured in jest.setup.js for Redis/Cache
 import { checkAllTenantsForAlerts } from '@/lib/billing/cost-alerts';
