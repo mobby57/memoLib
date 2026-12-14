@@ -69,7 +69,7 @@ BEGIN;
 DO $$
 DECLARE
   expected_tables TEXT[] := ARRAY[
-    'Client', 'Dossier', 'Email', 'Document', 'LegalDeadline', 'Facture',
+    'Client', 'Dossier', 'DossierChecklistItem', 'Email', 'Document', 'LegalDeadline', 'Facture',
     'AuditLog', 'Ecriture', 'CompteComptable', 'Journal',
     'MouvementBancaire', 'DeclarationTVA', 'MouvementCARPA',
     'Invitation', 'AccessGrant', 'LigneEcriture', 'UserConsent'
@@ -251,7 +251,7 @@ DECLARE
   tenant_id TEXT;
 BEGIN
   FOREACH table_name IN ARRAY ARRAY[
-    'Client', 'Dossier', 'Email', 'Document', 'LegalDeadline', 'Facture',
+    'Client', 'Dossier', 'DossierChecklistItem', 'Email', 'Document', 'LegalDeadline', 'Facture',
     'AuditLog', 'CompteComptable', 'Journal', 'Ecriture',
     'MouvementBancaire', 'DeclarationTVA', 'MouvementCARPA',
     'Invitation', 'AccessGrant', 'LigneEcriture', 'UserConsent'
@@ -297,7 +297,7 @@ BEGIN
   END IF;
 
   FOREACH table_name IN ARRAY ARRAY[
-    'Client', 'Dossier', 'Email', 'Document', 'LegalDeadline', 'Facture',
+    'Client', 'Dossier', 'DossierChecklistItem', 'Email', 'Document', 'LegalDeadline', 'Facture',
     'AuditLog', 'Ecriture', 'CompteComptable', 'Journal',
     'MouvementBancaire', 'DeclarationTVA', 'MouvementCARPA',
     'Invitation', 'AccessGrant', 'LigneEcriture', 'UserConsent'
