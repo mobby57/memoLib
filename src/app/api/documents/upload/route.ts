@@ -176,12 +176,29 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Non authentifiÃ©' }, { status: 401 });
     }
 
-    const user = session.user as { tenantId?: string; id?: string };
+    const user = session.user as {
+      tenantId?: string;
+      id?: string;
+      role?: string;
+      clientId?: string | null;
+    };
     const tenantId = user.tenantId;
     const userId = user.id;
+    const isClient = user.role === 'CLIENT';
+    const staffRoles = new Set([
+      'ADMIN',
+      'AVOCAT',
+      'ASSOCIE',
+      'COLLABORATEUR',
+      'SECRETAIRE',
+      'COMPTABLE',
+    ]);
 
-    if (!tenantId) {
-      return NextResponse.json({ error: 'Tenant non trouvÃ©' }, { status: 403 });
+    if (!tenantId || !userId || (!isClient && !staffRoles.has(user.role ?? ''))) {
+      return NextResponse.json({ error: 'Accès interdit' }, { status: 403 });
+    }
+    if (isClient && !user.clientId) {
+      return NextResponse.json({ error: 'Accès interdit' }, { status: 403 });
     }
     const prisma = await getSecurePrisma();
 
@@ -251,7 +268,12 @@ export async function POST(request: NextRequest) {
 
     // VÃ©rifier que le dossier appartient au tenant
     const dossier = await prisma.dossier.findFirst({
-      where: { id: dossierId, tenantId },
+      where: {
+        id: dossierId,
+        tenantId,
+        ...(isClient ? { clientId: user.clientId! } : {}),
+      },
+      select: { id: true },
     });
 
     if (!dossier) {
@@ -368,12 +390,29 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Non authentifiÃ©' }, { status: 401 });
     }
 
-    const user = session.user as { tenantId?: string; id?: string };
+    const user = session.user as {
+      tenantId?: string;
+      id?: string;
+      role?: string;
+      clientId?: string | null;
+    };
     const tenantId = user.tenantId;
     const userId = user.id;
+    const isClient = user.role === 'CLIENT';
+    const staffRoles = new Set([
+      'ADMIN',
+      'AVOCAT',
+      'ASSOCIE',
+      'COLLABORATEUR',
+      'SECRETAIRE',
+      'COMPTABLE',
+    ]);
 
-    if (!tenantId) {
-      return NextResponse.json({ error: 'Tenant non trouvÃ©' }, { status: 403 });
+    if (!tenantId || !userId || (!isClient && !staffRoles.has(user.role ?? ''))) {
+      return NextResponse.json({ error: 'Accès interdit' }, { status: 403 });
+    }
+    if (isClient && !user.clientId) {
+      return NextResponse.json({ error: 'Accès interdit' }, { status: 403 });
     }
     const prisma = await getSecurePrisma();
 
@@ -401,7 +440,11 @@ export async function GET(request: NextRequest) {
     const { dossierId, limit } = queryResult.data;
 
     const dossier = await prisma.dossier.findFirst({
-      where: { id: dossierId, tenantId },
+      where: {
+        id: dossierId,
+        tenantId,
+        ...(isClient ? { clientId: user.clientId! } : {}),
+      },
       select: { id: true },
     });
 
