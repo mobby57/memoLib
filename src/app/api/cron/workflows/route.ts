@@ -1,5 +1,6 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { runMonitors } from '@/lib/workflows/monitors';
+import { cronAuthError } from '@/lib/cron/auth';
 import { logger } from '@/lib/logger';
 
 /**
@@ -9,19 +10,10 @@ import { logger } from '@/lib/logger';
  */
 
 export async function GET(request: NextRequest) {
+  const denied = cronAuthError(request);
+  if (denied) return denied;
+
   try {
-    // Verifier le token de securite
-    const authHeader = request.headers.get('authorization');
-    const expectedToken = process.env.CRON_SECRET;
-
-    if (!expectedToken && process.env.NODE_ENV !== 'development') {
-      return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
-    }
-
-    if (!expectedToken || authHeader !== `Bearer ${expectedToken}`) {
-      return NextResponse.json({ error: 'Non autorise' }, { status: 401 });
-    }
-
     logger.info('Exécution cron: moniteurs de workflows', { job: 'workflows' });
 
     // Executer les moniteurs

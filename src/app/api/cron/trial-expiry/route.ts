@@ -10,17 +10,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSystemPrisma } from '@/lib/prisma';
 import { sendEmail } from '@/lib/email/email-service';
+import { cronAuthError } from '@/lib/cron/auth';
 import { logger } from '@/lib/logger';
 
-const CRON_SECRET = process.env.CRON_SECRET;
-
 export async function GET(req: NextRequest) {
+  const denied = cronAuthError(req);
+  if (denied) return denied;
+
   // Cron : aucune session utilisateur, donc client systeme (getSecurePrisma exige un cabinet en session).
   const prisma = getSystemPrisma();
-  const authHeader = req.headers.get('authorization');
-  if (!CRON_SECRET || authHeader !== `Bearer ${CRON_SECRET}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
 
   try {
     const now = new Date();
