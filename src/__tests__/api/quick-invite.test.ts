@@ -144,6 +144,22 @@ describe('POST /api/dossiers/quick-invite', () => {
     expect(mocks.transaction).toHaveBeenCalledTimes(1);
   });
 
+  it('répond 200 avec emailSent false si l’envoi lève une exception, sans journaliser l’adresse', async () => {
+    mocks.sendEmail.mockRejectedValue(new Error('Recipient rejected: client@example.invalid'));
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      success: true,
+      inviteLink: 'http://localhost:3010/fr/invitation/test-token',
+      emailSent: false,
+    });
+    expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    expect(mocks.logWarn).toHaveBeenCalledTimes(1);
+    const logged = JSON.stringify(mocks.logWarn.mock.calls[0]);
+    expect(logged).not.toContain('client@example.invalid');
+    expect(logged).not.toContain('test-token');
+  });
+
   describe('course sur le client', () => {
     it('rattache le dossier au client existant renvoyé par l’upsert', async () => {
       mocks.clientUpsert.mockResolvedValue({ id: 'existing-client' });

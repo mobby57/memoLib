@@ -186,8 +186,18 @@ export async function POST(request: Request) {
 
   // L'envoi a lieu après la transaction : un échec d'envoi ne doit pas annuler le dossier.
   // Le lien reste renvoyé pour que l'avocat puisse le transmettre lui-même.
+  // Une exception à l'envoi (transporteur mal configuré, réseau) ne doit pas produire un 500 :
+  // le dossier existe déjà et l'avocat perdrait le lien, puis recréerait un doublon.
   const message = buildInvitationEmail(typeLabel, inviteLink, expiresAt);
-  const sendResult = await sendEmail({ to: email, ...message });
+  let emailSent = false;
+  try {
+    const sendResult = await sendEmail({ to: email, ...message });
+    emailSent = sendResult.success;
+  } catch (error) {
+    // On ne journalise pas l'objet d'erreur : un message de transporteur peut contenir l'adresse du client.
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    logger.warn('quick-invite: échec de l’envoi de l’e-mail d’invitation', { dossierId, invitationId, errorName });
+  }
 
   return NextResponse.json({
     success: true,
@@ -196,6 +206,6 @@ export async function POST(request: Request) {
     inviteLink,
     expiresAt,
     checklistItems: checklist.length,
-    emailSent: sendResult.success,
+    emailSent,
   });
 }
