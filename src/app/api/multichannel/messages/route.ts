@@ -9,6 +9,10 @@ import { multiChannelService } from '@/lib/multichannel/channel-service';
 import { ChannelType } from '@/lib/multichannel/types';
 import { getServerSessionCompat } from '@/lib/auth/getServerSessionCompat';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { withTenantContext } from '@/lib/prisma';
+import { sendEmail } from '@/lib/email/email-service';
+import { escapeHtml } from '@/lib/security';
 
 /**
  * GET /api/multichannel/messages
@@ -63,8 +67,25 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/multichannel/messages
- * Créer un message sortant
+ * Envoyer un message sortant (email uniquement) a un client du cabinet.
+ *
+ * Garde-fous :
+ * - session + tenantId obligatoires
+ * - destinataire valide ET rattache a un Client du meme tenant
+ * - contenu echappe avant insertion dans le HTML
+ * - envoi via email-service (pas d'appel direct au transporteur)
+ * - aucune reponse "simulation" : un echec d'envoi est un echec
  */
+const sendMessageSchema = z.object({
+  channel: z.string().trim().min(1).max(30),
+  recipient: z.string().trim().toLowerCase().email().max(254),
+  subject: z.string().trim().max(300).optional(),
+  message: z.string().min(1).max(20000),
+  dossierId: z.string().trim().max(100).optional(),
+});
+
+const NOT_CONFIGURED_MARKER = 'transporteur';
+
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSessionCompat();
@@ -73,60 +94,93 @@ export async function POST(request: NextRequest) {
     }
 
     const user = session.user as any;
-    const body = await request.json();
-
-    const { channel, recipient, subject, message: messageBody, clientId, dossierId } = body;
-
-    if (!channel || !messageBody) {
-      return NextResponse.json({ error: 'Canal et message requis' }, { status: 400 });
+    const tenantId: string | undefined = user.tenantId;
+    if (!tenantId) {
+      return NextResponse.json({ error: 'Tenant non trouvé' }, { status: 403 });
     }
 
-    // Log de l'envoi
-    await auditService.log({
-      action: 'MESSAGE_SENT',
-      channel,
-      actorType: 'USER',
-      actorId: user.id,
-      actorName: user.name,
-      resourceType: 'MESSAGE',
-      resourceId: 'new',
-      tenantId: user.tenantId,
-      clientId,
-      details: {
-        recipient,
-        subject,
-        dossierId,
-      },
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'JSON invalide' }, { status: 400 });
+    }
+
+    const parsed = sendMessageSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Données invalides' },
+        { status: 400 }
+      );
+    }
+    const { channel, recipient, subject, message: messageBody, dossierId } = parsed.data;
+
+    if (channel !== 'email') {
+      return NextResponse.json({ error: 'Canal non pris en charge' }, { status: 501 });
+    }
+
+    // Le destinataire doit etre un client du cabinet de l'utilisateur.
+    const client = await withTenantContext(tenantId, (db) =>
+      db.client.findFirst({
+        where: { tenantId, email: { equals: recipient, mode: 'insensitive' } },
+        select: { id: true },
+      })
+    );
+    if (!client) {
+      return NextResponse.json({ error: 'Destinataire non autorisé' }, { status: 403 });
+    }
+
+    const authorName = escapeHtml(String(user.name || 'votre cabinet'));
+    const html =
+      `<div style="font-family: sans-serif;">${escapeHtml(messageBody).replace(/\r?\n/g, '<br>')}</div>` +
+      `<hr style="border: none; border-top: 1px solid #eee; margin-top: 20px;">` +
+      `<p style="font-size: 12px; color: #999;">Envoyé via MemoLib par ${authorName}</p>`;
+
+    const sendResult = await sendEmail({
+      to: recipient,
+      subject: subject || 'Message de MemoLib',
+      html,
+      replyTo: typeof user.email === 'string' ? user.email : undefined,
     });
 
-    // Envoi via les APIs disponibles
-    let sendResult = { sent: false, channel: 'none' };
+    if (!sendResult.success) {
+      const notConfigured = (sendResult.error || '').toLowerCase().includes(NOT_CONFIGURED_MARKER);
+      logger.warn('Envoi message multicanal échoué', { route: '/api/multichannel/messages' });
+      return NextResponse.json(
+        {
+          error: notConfigured
+            ? 'Service email non configuré'
+            : "Le message n'a pas pu être envoyé",
+        },
+        { status: notConfigured ? 503 : 502 }
+      );
+    }
 
+    // Journal d'audit apres envoi reussi ; son echec ne doit pas masquer l'envoi.
     try {
-      // Pour l'instant, utiliser Resend pour email si configuré
-      if (process.env.RESEND_API_KEY) {
-        const { Resend } = await import('resend');
-        const resend = new Resend(process.env.RESEND_API_KEY);
-
-        await resend.emails.send({
-          from: process.env.EMAIL_FROM || 'noreply@memoLib.com',
-          to: recipient,
-          subject: subject || 'Message de memoLib',
-          html: `<p>${messageBody}</p>`,
-        });
-
-        sendResult = { sent: true, channel: 'email' };
-      }
-    } catch (sendError) {
-      logger.warn('Erreur envoi message', { error: sendError });
+      await auditService.log({
+        action: 'MESSAGE_SENT',
+        channel,
+        actorType: 'USER',
+        actorId: user.id,
+        actorName: user.name,
+        resourceType: 'MESSAGE',
+        resourceId: 'new',
+        tenantId,
+        clientId: client.id,
+        details: { recipient, subject, dossierId },
+      });
+    } catch (auditError) {
+      logger.warn('Audit message multicanal non enregistré', {
+        route: '/api/multichannel/messages',
+        error: auditError instanceof Error ? auditError.message : 'inconnue',
+      });
     }
 
     return NextResponse.json({
-      success: sendResult.sent,
-      message: sendResult.sent
-        ? `Message envoyé via ${sendResult.channel}`
-        : "Message en file d'attente (simulation)",
-      channel: sendResult.channel,
+      success: true,
+      message: 'Message envoyé via email',
+      channel: 'email',
     });
   } catch (error) {
     logger.error('Erreur envoi message', error instanceof Error ? error : undefined, {
