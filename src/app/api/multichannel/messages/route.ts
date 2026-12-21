@@ -79,7 +79,12 @@ export async function GET(request: NextRequest) {
 const sendMessageSchema = z.object({
   channel: z.string().trim().min(1).max(30),
   recipient: z.string().trim().toLowerCase().email().max(254),
-  subject: z.string().trim().max(300).optional(),
+  subject: z
+    .string()
+    .max(300)
+    .refine((v) => !/[\r\n]/.test(v), 'Objet invalide')
+    .transform((v) => v.trim())
+    .optional(),
   message: z.string().min(1).max(20000),
   dossierId: z.string().trim().max(100).optional(),
 });
@@ -120,12 +125,16 @@ export async function POST(request: NextRequest) {
     }
 
     // Le destinataire doit etre un client du cabinet de l'utilisateur.
-    const client = await withTenantContext(tenantId, (db) =>
-      db.client.findFirst({
+    // La recherche insensible a la casse peut interpreter % et _ comme jokers : on
+    // reverifie donc l'egalite exacte (normalisee) cote application.
+    const candidates = await withTenantContext(tenantId, (db) =>
+      db.client.findMany({
         where: { tenantId, email: { equals: recipient, mode: 'insensitive' } },
-        select: { id: true },
+        select: { id: true, email: true },
+        take: 50,
       })
     );
+    const client = candidates.find((c) => c.email.trim().toLowerCase() === recipient);
     if (!client) {
       return NextResponse.json({ error: 'Destinataire non autorisé' }, { status: 403 });
     }
@@ -140,6 +149,7 @@ export async function POST(request: NextRequest) {
       to: recipient,
       subject: subject || 'Message de MemoLib',
       html,
+      text: `${messageBody}\n\n--\nEnvoyé via MemoLib par ${String(user.name || 'votre cabinet')}`,
       replyTo: typeof user.email === 'string' ? user.email : undefined,
     });
 

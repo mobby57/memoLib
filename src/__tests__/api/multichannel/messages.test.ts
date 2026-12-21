@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   sendEmail: vi.fn(),
   auditLog: vi.fn(),
   resendSend: vi.fn(),
-  findFirst: vi.fn(),
+  findMany: vi.fn(),
 }));
 
 vi.mock('@/lib/auth/getServerSessionCompat', () => ({ getServerSessionCompat: mocks.session }));
@@ -49,9 +49,9 @@ describe('POST /api/multichannel/messages', () => {
     vi.clearAllMocks();
     vi.stubEnv('RESEND_API_KEY', 'test-key');
     mocks.session.mockResolvedValue(lawyer);
-    mocks.findFirst.mockResolvedValue({ id: 'client-1' });
+    mocks.findMany.mockResolvedValue([{ id: 'client-1', email: 'client@example.test' }]);
     mocks.withTenantContext.mockImplementation(async (_tenantId: string, op: (db: any) => unknown) =>
-      op({ client: { findFirst: mocks.findFirst } })
+      op({ client: { findMany: mocks.findMany } })
     );
     mocks.sendEmail.mockResolvedValue({ success: true, messageId: 'm1' });
     mocks.auditLog.mockResolvedValue(undefined);
@@ -83,7 +83,7 @@ describe('POST /api/multichannel/messages', () => {
   });
 
   it('refuse un destinataire qui n est pas un client du tenant (403)', async () => {
-    mocks.findFirst.mockResolvedValue(null);
+    mocks.findMany.mockResolvedValue([]);
     const res = await post({ ...valid, recipient: 'inconnu@example.test' });
     expect(res.status).toBe(403);
     expect(mocks.sendEmail).not.toHaveBeenCalled();
@@ -94,7 +94,7 @@ describe('POST /api/multichannel/messages', () => {
   it('cherche le client dans le tenant de la session uniquement', async () => {
     await post(valid);
     expect(mocks.withTenantContext).toHaveBeenCalledWith('tenant-a', expect.any(Function));
-    expect(mocks.findFirst.mock.calls[0][0].where).toMatchObject({ tenantId: 'tenant-a' });
+    expect(mocks.findMany.mock.calls[0][0].where).toMatchObject({ tenantId: 'tenant-a' });
   });
 
   it('echappe le HTML du message', async () => {
@@ -166,5 +166,33 @@ describe('POST /api/multichannel/messages', () => {
     expect(res.status).toBe(501);
     expect(mocks.sendEmail).not.toHaveBeenCalled();
     expect(mocks.auditLog).not.toHaveBeenCalled();
+  });
+
+  it('ignore un faux positif du joker SQL : seul l egalite exacte est acceptee (403)', async () => {
+    mocks.findMany.mockResolvedValue([{ id: 'client-2', email: 'bob@example.test' }]);
+    const res = await post({ ...valid, recipient: '_ob@example.test' });
+    expect(res.status).toBe(403);
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('accepte le client malgre une difference de casse en base', async () => {
+    mocks.findMany.mockResolvedValue([{ id: 'client-3', email: ' Client@Example.test ' }]);
+    const res = await post(valid);
+    expect(res.status).toBe(200);
+    expect(mocks.auditLog.mock.calls[0][0]).toMatchObject({ clientId: 'client-3' });
+  });
+
+  it('refuse un objet contenant un retour a la ligne (400)', async () => {
+    const res = await post({ ...valid, subject: 'Bonjour\r\nBcc: autre@example.test' });
+    expect(res.status).toBe(400);
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('fournit une version texte brute, sans entites HTML', async () => {
+    await post({ ...valid, message: 'Dossier A & B <urgent>' });
+    const text: string = mocks.sendEmail.mock.calls[0][0].text;
+    expect(text).toContain('Dossier A & B <urgent>');
+    expect(text).not.toContain('&amp;');
+    expect(text).not.toContain('&lt;');
   });
 });
