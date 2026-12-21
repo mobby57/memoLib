@@ -146,12 +146,12 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
   const clerkHosts = 'https://clerk.memolib.space https://clerk.com https://*.clerk.accounts.dev';
   const cspDirectives = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://vercel.live https://va.vercel-scripts.com ${clerkHosts} https://challenges.cloudflare.com https://*.protect.clerk.com`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${clerkHosts} https://challenges.cloudflare.com https://*.protect.clerk.com`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https: blob:",
     "font-src 'self' data:",
-    `connect-src 'self' https://vercel.live https://*.sentry.io https://*.neon.tech https://*.azurewebsites.net https://*.twilio.com ${clerkHosts} https://*.protect.clerk.com:* wss://*.vercel.live`,
-    `frame-src 'self' https://vercel.live ${clerkHosts} https://challenges.cloudflare.com https://*.protect.clerk.com`,
+    `connect-src 'self' https://*.sentry.io https://*.neon.tech ${clerkHosts} https://*.protect.clerk.com:*`,
+    `frame-src 'self' ${clerkHosts} https://challenges.cloudflare.com https://*.protect.clerk.com`,
     "worker-src 'self' blob:",
     "media-src 'self'",
     "object-src 'none'",
