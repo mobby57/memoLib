@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
     // Le destinataire doit etre un client du cabinet de l'utilisateur.
     // La recherche insensible a la casse peut interpreter % et _ comme jokers : on
     // reverifie donc l'egalite exacte (normalisee) cote application.
-    const candidates = await withTenantContext(tenantId, (db) =>
+    const candidates = await withTenantContext<Array<{ id: string; email: string }>>(tenantId, (db) =>
       db.client.findMany({
         where: { tenantId, email: { equals: recipient, mode: 'insensitive' } },
         select: { id: true, email: true },
@@ -170,7 +170,7 @@ export async function POST(request: NextRequest) {
     try {
       await auditService.log({
         action: 'MESSAGE_SENT',
-        channel,
+        channel: 'EMAIL',
         actorType: 'USER',
         actorId: user.id,
         actorName: user.name,

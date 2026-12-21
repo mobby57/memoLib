@@ -134,6 +134,7 @@ describe('POST /api/multichannel/messages', () => {
     expect(mocks.auditLog).toHaveBeenCalledTimes(1);
     expect(mocks.auditLog.mock.calls[0][0]).toMatchObject({
       action: 'MESSAGE_SENT',
+      channel: 'EMAIL',
       tenantId: 'tenant-a',
       clientId: 'client-1',
     });
