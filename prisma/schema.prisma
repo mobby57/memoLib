@@ -2011,6 +2011,35 @@ model ReasoningTransition {
 
 /// File d'approbation humaine des emails automatiques destines aux clients.
 /// Aucun email automatique vers un client ne part sans passage par cette table.
+// Journal d'audit des canaux (multicanal, webhooks, RGPD) ecrit par src/lib/multichannel/audit-service.ts.
+// Distinct de AuditLog (journal utilisateur, action en enum). Ajout seul : aucune mise a jour ni suppression
+// n'est faite par le code applicatif, sauf l'anonymisation RGPD de clientId et details.
+// tenantId est facultatif : certains evenements (webhooks entrants, retention) n'ont pas de cabinet connu.
+// Pas de RLS sur cette table pour la meme raison (voir docs/ROADMAP-VISION.md).
+model ChannelAuditLog {
+  id           String   @id
+  timestamp    DateTime @default(now())
+  tenantId     String?
+  action       String
+  channel      String?
+  actorType    String
+  actorId      String?
+  actorName    String?
+  resourceType String
+  resourceId   String
+  clientId     String?
+  details      Json
+  ipAddress    String?
+  userAgent    String?
+  hash         String
+  previousHash String?
+
+  @@index([tenantId, timestamp])
+  @@index([clientId])
+  @@index([action])
+  @@index([timestamp])
+}
+
 model OutboundEmailApproval {
   id              String    @id @default(uuid())
   tenantId        String

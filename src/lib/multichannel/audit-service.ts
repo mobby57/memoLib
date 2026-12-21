@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Service d'Audit pour conformité RGPD et traçabilité
  * Horodatage, logs immuables, export, suppression
  */
@@ -46,6 +46,29 @@ export interface DataRetentionPolicy {
   autoDelete: boolean;
 }
 
+/**
+ * Serialisation stable pour le hachage : PostgreSQL (JSONB) reordonne les cles d'un objet,
+ * donc JSON.stringify brut ne redonnerait pas le meme hash a la relecture.
+ * Les cles sont triees recursivement ; undefined est omis comme dans JSON.
+ */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(normalize(value));
+}
+
+function normalize(value: unknown): unknown {
+  if (value instanceof Date) return value.toISOString();
+  if (Array.isArray(value)) return value.map((v) => (v === undefined ? null : normalize(v)));
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+      const v = (value as Record<string, unknown>)[key];
+      if (v !== undefined) out[key] = normalize(v);
+    }
+    return out;
+  }
+  return value;
+}
+
 export class AuditService {
   private lastHash: string = '';
 
@@ -70,18 +93,18 @@ export class AuditService {
     const id = crypto.randomUUID();
     
     // Récupérer le dernier hash pour chaînage
-    const lastEntry = await prisma.auditLog.findFirst({
+    const lastEntry = await prisma.channelAuditLog.findFirst({
       orderBy: { timestamp: 'desc' },
       select: { hash: true },
     });
     const previousHash = lastEntry?.hash || '';
 
     // Créer le hash de cette entrée (intégrité)
-    const dataToHash = JSON.stringify({
+    const dataToHash = canonicalJson({
       id,
       timestamp: timestamp.toISOString(),
       action: params.action,
-      details: params.details,
+      details: params.details || {},
       previousHash,
     });
     const hash = crypto.createHash('sha256').update(dataToHash).digest('hex');
@@ -106,7 +129,7 @@ export class AuditService {
     };
 
     // Stocker en base
-    await prisma.auditLog.create({
+    await prisma.channelAuditLog.create({
       data: {
         id: entry.id,
         timestamp: entry.timestamp,
@@ -144,7 +167,7 @@ export class AuditService {
     if (startDate) where.timestamp = { gte: startDate };
     if (endDate) where.timestamp = { ...where.timestamp, lte: endDate };
 
-    const entries = await prisma.auditLog.findMany({
+    const entries = await prisma.channelAuditLog.findMany({
       where,
       orderBy: { timestamp: 'asc' },
     });
@@ -155,17 +178,17 @@ export class AuditService {
 
     for (const entry of entries) {
       // Vérifier le chaînage
-      if (entry.previousHash !== previousHash && !brokenChainAt) {
+      if ((entry.previousHash ?? '') !== previousHash && !brokenChainAt) {
         brokenChainAt = entry.id;
       }
 
       // Vérifier le hash
-      const dataToHash = JSON.stringify({
+      const dataToHash = canonicalJson({
         id: entry.id,
         timestamp: entry.timestamp.toISOString(),
         action: entry.action,
         details: entry.details,
-        previousHash: entry.previousHash,
+        previousHash: entry.previousHash ?? '',
       });
       const expectedHash = crypto.createHash('sha256').update(dataToHash).digest('hex');
       
@@ -280,7 +303,7 @@ export class AuditService {
       prisma.client.findUnique({ where: { id: clientId }, include: { dossiers: true } }),
       prisma.channelMessage.findMany({ where: { clientId } }),
       prisma.rGPDConsent.findMany({ where: { clientId } }),
-      prisma.auditLog.findMany({ where: { clientId }, orderBy: { timestamp: 'asc' } }),
+      prisma.channelAuditLog.findMany({ where: { clientId }, orderBy: { timestamp: 'asc' } }),
     ]);
 
     const exportData = {
@@ -353,7 +376,7 @@ export class AuditService {
     // Anonymiser les logs d'audit si demandé
     let anonymizedAuditLogs = 0;
     if (!options.keepAuditLogs) {
-      const result = await prisma.auditLog.updateMany({
+      const result = await prisma.channelAuditLog.updateMany({
         where: { clientId },
         data: {
           clientId: null,
@@ -472,13 +495,13 @@ export class AuditService {
     }
 
     const [logs, total] = await Promise.all([
-      prisma.auditLog.findMany({
+      prisma.channelAuditLog.findMany({
         where,
         orderBy: { timestamp: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.auditLog.count({ where }),
+      prisma.channelAuditLog.count({ where }),
     ]);
 
     return { logs: logs as AuditLogEntry[], total };
