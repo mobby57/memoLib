@@ -158,6 +158,18 @@ describe('/api/legal-deadlines', () => {
       expect(res.status).toBe(500);
     });
 
+    it('laisse en 500 un P2002 sans meta.target', async () => {
+      mocks.create.mockRejectedValue(Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }));
+      const res = await POST(req('POST', validCreate));
+      expect(res.status).toBe(500);
+    });
+
+    it('laisse en 500 une erreur Prisma autre que P2002 (P2003)', async () => {
+      mocks.create.mockRejectedValue(Object.assign(new Error('Foreign key constraint failed'), { code: 'P2003' }));
+      const res = await POST(req('POST', validCreate));
+      expect(res.status).toBe(500);
+    });
+
     it('refuse un dossier hors tenant ou client non rattache (404)', async () => {
       mocks.findFirstDossier.mockResolvedValue(null);
       const res = await POST(req('POST', validCreate));
