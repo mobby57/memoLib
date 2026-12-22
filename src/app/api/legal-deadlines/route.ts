@@ -62,19 +62,14 @@ function canManageDeadlines(role: string) {
   return managedRoles.has(role);
 }
 
-// Types pouvant exister en plusieurs echeances actives sur un meme dossier.
-// Miroir du WHERE de l'index partiel "LegalDeadline_dossier_type_active_key" (migration SQL).
-const TYPES_MULTIPLES_AUTORISES = [
-  'CUSTOM',
-  'RETENTION',
-  'CONVOCATION_AUDIENCE',
-  'PRODUCTION_PIECES',
-  'REPONSE_PREFECTURE',
-  'EXECUTION_DECISION',
-] as const;
-
+// Doublon sur l'index partiel "LegalDeadline_dossier_type_active_key" (voir la migration SQL,
+// source de verite de la liste des types exemptes). Prisma renvoie les colonnes dans meta.target,
+// pas le nom de l'index.
 function isUniqueViolation(error: unknown) {
-  return typeof error === 'object' && error !== null && (error as { code?: string }).code === 'P2002';
+  const e = error as { code?: string; meta?: { target?: unknown } } | null;
+  if (!e || typeof e !== 'object' || e.code !== 'P2002') return false;
+  const target = e.meta?.target;
+  return Array.isArray(target) && target.includes('dossierId') && target.includes('type');
 }
 
 function duplicateActiveDeadlineResponse() {

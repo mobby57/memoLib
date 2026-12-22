@@ -142,10 +142,20 @@ describe('/api/legal-deadlines', () => {
     });
 
     it('renvoie 409 si une echeance active du meme type existe deja (P2002)', async () => {
-      mocks.create.mockRejectedValue(Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }));
+      mocks.create.mockRejectedValue(
+        Object.assign(new Error('Unique constraint failed'), { code: 'P2002', meta: { target: ['dossierId', 'type'] } }),
+      );
       const res = await POST(req('POST', validCreate));
       expect(res.status).toBe(409);
       expect((await res.json()).code).toBe('DEADLINE_ACTIVE_DUPLICATE');
+    });
+
+    it('laisse en 500 un P2002 sur une autre contrainte que (dossierId, type)', async () => {
+      mocks.create.mockRejectedValue(
+        Object.assign(new Error('Unique constraint failed'), { code: 'P2002', meta: { target: ['id'] } }),
+      );
+      const res = await POST(req('POST', validCreate));
+      expect(res.status).toBe(500);
     });
 
     it('refuse un dossier hors tenant ou client non rattache (404)', async () => {
@@ -211,6 +221,21 @@ describe('/api/legal-deadlines', () => {
       const data = mocks.update.mock.calls[0][0].data;
       expect(data).toMatchObject({ status: 'COMPLETED', completedBy: 'user-1' });
       expect(data.completedAt).toBeInstanceOf(Date);
+    });
+
+    it('renvoie 409 si la reactivation viole l unicite des echeances actives (P2002)', async () => {
+      mocks.update.mockRejectedValue(
+        Object.assign(new Error('Unique constraint failed'), { code: 'P2002', meta: { target: ['dossierId', 'type'] } }),
+      );
+      const res = await PATCH(req('PATCH', { deadlineId: 'dl-1', status: 'PENDING' }));
+      expect(res.status).toBe(409);
+      expect((await res.json()).code).toBe('DEADLINE_ACTIVE_DUPLICATE');
+    });
+
+    it('laisse en 500 une erreur Prisma autre que P2002 (P2003)', async () => {
+      mocks.update.mockRejectedValue(Object.assign(new Error('Foreign key constraint failed'), { code: 'P2003' }));
+      const res = await PATCH(req('PATCH', { deadlineId: 'dl-1', status: 'PENDING' }));
+      expect(res.status).toBe(500);
     });
   });
 });
