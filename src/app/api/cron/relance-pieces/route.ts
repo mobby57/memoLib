@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSystemPrisma } from '@/lib/prisma';
 import { queueClientEmail } from '@/lib/email/outbound-approval';
+import { cronAuthError } from '@/lib/cron/auth';
 import { logger } from '@/lib/logger';
 
 /** Identifiant de semaine ISO (AAAA-Snn) : une relance en attente par dossier et par semaine. */
@@ -21,10 +22,8 @@ function isoWeek(d: Date): string {
  */
 export async function GET(req: NextRequest) {
   // Echec ferme : sans CRON_SECRET configure, l'endpoint reste ferme (il envoie de vrais emails).
-  const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret || req.headers.get('authorization') !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const denied = cronAuthError(req);
+  if (denied) return denied;
 
   // Cron : aucune session utilisateur, donc client systeme (getSecurePrisma exige un cabinet en session).
   const prisma = getSystemPrisma();

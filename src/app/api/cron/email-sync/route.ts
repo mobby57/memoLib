@@ -9,19 +9,15 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getSystemPrisma } from '@/lib/prisma';
+import { cronAuthError } from '@/lib/cron/auth';
 
 // Tache systeme sans contexte tenant : client BYPASSRLS (SYSTEM_DATABASE_URL).
 const prisma = getSystemPrisma();
 import { logger } from '@/lib/logger';
 
-const CRON_SECRET = process.env.CRON_SECRET;
-
 export async function GET(req: NextRequest) {
-  // VÃ©rifier l'authentification cron
-  const authHeader = req.headers.get('authorization');
-  if (!CRON_SECRET || authHeader !== `Bearer ${CRON_SECRET}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const denied = cronAuthError(req);
+  if (denied) return denied;
 
   try {
     // RÃ©cupÃ©rer tous les comptes email actifs

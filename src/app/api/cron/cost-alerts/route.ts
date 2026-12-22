@@ -13,29 +13,12 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { runCostAlertCheck } from '@/lib/billing/cost-alerts';
+import { cronAuthError } from '@/lib/cron/auth';
 import { logger } from '@/lib/logger';
 
-// Clé secrète pour protéger le cron
-const CRON_SECRET = process.env.CRON_SECRET;
-
 export async function GET(request: NextRequest) {
-  // Vérifier l'autorisation
-  const authHeader = request.headers.get('authorization');
-  // x-vercel-cron est un en-tete que n'importe quel client peut forger : il ne prouve rien.
-  const tokenParam = request.nextUrl.searchParams.get('token');
-
-  const isAuthorized =
-    Boolean(CRON_SECRET && authHeader === `Bearer ${CRON_SECRET}`) ||
-    Boolean(CRON_SECRET && tokenParam === CRON_SECRET) ||
-    process.env.NODE_ENV === 'development';
-
-  if (!CRON_SECRET && process.env.NODE_ENV !== 'development') {
-    return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
-  }
-
-  if (!isAuthorized) {
-    return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
-  }
+  const denied = cronAuthError(request);
+  if (denied) return denied;
 
   try {
     logger.info('Exécution cron cost-alerts', { job: 'cost-alerts' });

@@ -1,5 +1,6 @@
 ﻿import { NextResponse } from 'next/server';
 import { getSystemPrisma } from '@/lib/prisma';
+import { cronAuthError } from '@/lib/cron/auth';
 
 // Tache systeme sans contexte tenant : client BYPASSRLS (SYSTEM_DATABASE_URL).
 const prisma = getSystemPrisma();
@@ -20,16 +21,8 @@ export const dynamic = 'force-dynamic';
  * - J-0 : "AUJOURD'HUI â€” Deadline atteinte"
  */
 export async function GET(request: Request) {
-  // VÃ©rifier le token cron (sÃ©curitÃ©)
-  const url = new URL(request.url);
-  const token = url.searchParams.get('token');
-  const secret = process.env.CRON_SECRET;
-  const authorized =
-    Boolean(secret) &&
-    (request.headers.get('authorization') === `Bearer ${secret}` || token === secret);
-  if (!authorized && process.env.NODE_ENV !== 'development') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const denied = cronAuthError(request);
+  if (denied) return denied;
 
   try {
     const now = new Date();

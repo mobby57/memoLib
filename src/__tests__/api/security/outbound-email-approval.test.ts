@@ -146,6 +146,8 @@ describe('garde-fou : points d envoi d email', () => {
     'app/api/notifications/client-update/route.ts', // utilisateur connecte
     'app/api/multichannel/messages/route.ts', // utilisateur connecte, journalise
     'app/api/dossiers/[id]/invite/route.ts', // membre du cabinet connecte (role verifie)
+    'app/api/dossiers/quick-invite/route.ts', // invitation : avocat connecte (role verifie), envoi sur son clic, lien renvoye si echec
+    'lib/cron/deadline-alerts.ts', // interne : alerte d'echeance a l'avocat responsable, aucun client destinataire
     'app/api/cron/trial-expiry/route.ts', // interne (proprietaires de cabinet)
     'app/api/cron/deadline-email-alerts/route.ts', // interne
     'app/api/webhooks/stripe/route.ts', // alerte interne facturation

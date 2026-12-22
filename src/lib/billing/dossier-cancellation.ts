@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+// Memes objets que Prisma.join / Prisma.sql / Prisma.raw / Prisma.empty (alias du namespace Prisma).
+// Importes depuis le runtime car le module ambiant src/types/prisma.d.ts declare Prisma comme type seulement.
+import { empty as sqlEmpty, join as sqlJoin, raw as sqlRaw, sqltag as sql } from '@prisma/client/runtime/library';
 import { withTenantContextTransaction } from '@/lib/prisma';
 
 /** Delai maximal entre la facturation (billedAt) et l'annulation pour obtenir un credit. */
@@ -103,7 +105,7 @@ export async function cancelDossier(params: {
     if (removable.length > 0) {
       await tx.$executeRaw`
         DELETE FROM "Document"
-        WHERE "tenantId" = ${tenantId} AND "id" IN (${Prisma.join(removable.map(d => d.id))})`;
+        WHERE "tenantId" = ${tenantId} AND "id" IN (${sqlJoin(removable.map(d => d.id))})`;
     }
     const [{ n: retained }] = await tx.$queryRaw<Array<{ n: bigint }>>`
       SELECT COUNT(*) AS n FROM "Document" WHERE "dossierId" = ${dossierId} AND "tenantId" = ${tenantId}`;
@@ -186,8 +188,8 @@ async function anonymizeClientIfUnshared(
   const present = await tx.$queryRaw<Array<{ column_name: string }>>`
     SELECT "column_name" FROM information_schema.columns
     WHERE table_schema = 'public' AND table_name = 'Client'
-      AND "column_name" IN (${Prisma.join([...OPTIONAL_CLIENT_COLUMNS])})`;
-  const optional = present.map(c => Prisma.sql`${Prisma.raw(`"${c.column_name}"`)} = NULL`);
+      AND "column_name" IN (${sqlJoin([...OPTIONAL_CLIENT_COLUMNS])})`;
+  const optional = present.map(c => sql`${sqlRaw(`"${c.column_name}"`)} = NULL`);
 
   await tx.$executeRaw`
     UPDATE "Client"
@@ -199,7 +201,7 @@ async function anonymizeClientIfUnshared(
         "dateOfBirth" = NULL, "lieuNaissance" = NULL, "nationality" = NULL, "nationaliteOrigine" = NULL,
         "address" = NULL, "codePostal" = NULL, "ville" = NULL,
         "passportNumber" = NULL, "passportExpiry" = NULL, "passportCountry" = NULL
-        ${optional.length > 0 ? Prisma.sql`, ${Prisma.join(optional)}` : Prisma.empty},
+        ${optional.length > 0 ? sql`, ${sqlJoin(optional)}` : sqlEmpty},
         "updatedAt" = NOW()
     WHERE "id" = ${clientId} AND "tenantId" = ${tenantId}`;
   return true;

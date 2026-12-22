@@ -62,6 +62,23 @@ function canManageDeadlines(role: string) {
   return managedRoles.has(role);
 }
 
+// Doublon sur l'index partiel "LegalDeadline_dossier_type_active_key" (voir la migration SQL,
+// source de verite de la liste des types exemptes). Prisma renvoie les colonnes dans meta.target,
+// pas le nom de l'index.
+function isUniqueViolation(error: unknown) {
+  const e = error as { code?: string; meta?: { target?: unknown } } | null;
+  if (!e || typeof e !== 'object' || e.code !== 'P2002') return false;
+  const target = e.meta?.target;
+  return Array.isArray(target) && target.includes('dossierId') && target.includes('type');
+}
+
+function duplicateActiveDeadlineResponse() {
+  return NextResponse.json(
+    { error: 'Une echeance active de ce type existe deja sur ce dossier', code: 'DEADLINE_ACTIVE_DUPLICATE' },
+    { status: 409 },
+  );
+}
+
 // GET - Liste des dÃ©lais lÃ©gaux du tenant de la session
 export async function GET(request: NextRequest) {
   try {
@@ -144,6 +161,7 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ success: true, deadline }, { status: 201 });
   } catch (error) {
+    if (isUniqueViolation(error)) return duplicateActiveDeadlineResponse();
     logger.error('Erreur POST legal-deadline', error instanceof Error ? error : undefined, { route: '/api/legal-deadlines' });
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }
@@ -171,6 +189,7 @@ export async function PATCH(request: NextRequest) {
     const deadline = await prisma.legalDeadline.update({ where: { id: existing.id }, data });
     return NextResponse.json({ success: true, deadline });
   } catch (error) {
+    if (isUniqueViolation(error)) return duplicateActiveDeadlineResponse();
     logger.error('Erreur PATCH legal-deadline', error instanceof Error ? error : undefined, { route: '/api/legal-deadlines' });
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }
