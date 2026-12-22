@@ -618,6 +618,10 @@ model Jurisprudence {
   @@index([themes])
 }
 
+/// Index unique partiel (dossierId, type) WHERE status hors COMPLETED/CANCELLED
+/// et type hors CUSTOM, RETENTION, CONVOCATION_AUDIENCE, PRODUCTION_PIECES,
+/// REPONSE_PREFECTURE, EXECUTION_DECISION. Defini en SQL brut (migration
+/// 20261222120000_legal_deadline_unique_active), non exprimable en @@unique.
 model LegalDeadline {
   id               String          @id
   tenantId         String

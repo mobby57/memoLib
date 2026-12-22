@@ -141,6 +141,13 @@ describe('/api/legal-deadlines', () => {
       expect(mocks.create).not.toHaveBeenCalled();
     });
 
+    it('renvoie 409 si une echeance active du meme type existe deja (P2002)', async () => {
+      mocks.create.mockRejectedValue(Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }));
+      const res = await POST(req('POST', validCreate));
+      expect(res.status).toBe(409);
+      expect((await res.json()).code).toBe('DEADLINE_ACTIVE_DUPLICATE');
+    });
+
     it('refuse un dossier hors tenant ou client non rattache (404)', async () => {
       mocks.findFirstDossier.mockResolvedValue(null);
       const res = await POST(req('POST', validCreate));
